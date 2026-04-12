@@ -1171,15 +1171,23 @@
             pctMax: document.getElementById('note-pct-max').value || '100'
         };
 
+        // Bổ sung: Lưu dữ liệu Bàn giao & Thu nhập dự kiến theo từng tuần
+        let banGiaoState = {
+            tienMat: document.getElementById('input-tien-mat').value,
+            nganHang: document.getElementById('input-ngan-hang').value,
+            thuNhapTM: document.getElementById('input-thu-nhap-tm').value,
+            thuNhapNH: document.getElementById('input-thu-nhap-nh').value
+        };
+
         allWeeksData[currentWeekKey] = {
             expenses: JSON.parse(JSON.stringify(expenseData)),
             funds: funds,
             notesState: notesState,
+            banGiao: banGiaoState, // Gán dữ liệu bàn giao vào object của tuần
             printVersion: allWeeksData[currentWeekKey]?.printVersion || 0,
             lastPrintedDataHash: allWeeksData[currentWeekKey]?.lastPrintedDataHash || null
         };
     }
-
     function loadWeek(targetMonday) {
         let newKey = getWeekKey(targetMonday);
         if (currentWeekKey && currentWeekKey !== newKey) {
@@ -1200,6 +1208,20 @@
                 });
             }
             renderFundTable(allWeeksData[newKey].funds || [], targetMonday);
+            
+            // Bổ sung: Khôi phục bàn giao của tuần đã lưu hoặc reset về 0 nếu dữ liệu cũ chưa có
+            if (allWeeksData[newKey].banGiao) {
+                document.getElementById('input-tien-mat').value = allWeeksData[newKey].banGiao.tienMat || 0;
+                document.getElementById('input-ngan-hang').value = allWeeksData[newKey].banGiao.nganHang || 0;
+                document.getElementById('input-thu-nhap-tm').value = allWeeksData[newKey].banGiao.thuNhapTM || 0;
+                document.getElementById('input-thu-nhap-nh').value = allWeeksData[newKey].banGiao.thuNhapNH || 0;
+            } else {
+                document.getElementById('input-tien-mat').value = 0;
+                document.getElementById('input-ngan-hang').value = 0;
+                document.getElementById('input-thu-nhap-tm').value = 0;
+                document.getElementById('input-thu-nhap-nh').value = 0;
+            }
+            tinhTongBanGiao();
             
             // Khôi phục ghi chú
             document.querySelectorAll('input[name="note-submit"]').forEach(r => r.checked = false);
@@ -1238,6 +1260,13 @@
                 catsArr.forEach(c => expenseData[d][c] = []);
             });
             
+            // Bổ sung: TUẦN MỚI HOÀN TOÀN -> Đặt mặc định bàn giao & thu nhập bằng 0
+            document.getElementById('input-tien-mat').value = 0;
+            document.getElementById('input-ngan-hang').value = 0;
+            document.getElementById('input-thu-nhap-tm').value = 0;
+            document.getElementById('input-thu-nhap-nh').value = 0;
+            tinhTongBanGiao();
+
             // Lấy các quỹ từ TẦN GẦN NHẤT TRƯỚC ĐÓ để chép sang
             let lastFunds = getFundsFromPreviousWeek(targetMonday);
             let carriedFunds = lastFunds.map((f, idx) => ({
