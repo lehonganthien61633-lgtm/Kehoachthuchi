@@ -1366,6 +1366,24 @@
             if (destVal === 'stk') {
                 stkInput.style.display = 'inline-block';
                 quySelect.style.display = 'none';
+
+                // --- BẮT ĐẦU: Logic tự động điền ddmmyyyy cho Thứ 2 tuần tiếp theo ---
+                if (!stkInput.value) { // Chỉ tự động điền nếu ô STK đang trống (tránh đè dữ liệu cũ khi load từ Firebase)
+                    let inputTuNgayVal = document.getElementById('input-tu-ngay').value;
+                    if (inputTuNgayVal) {
+                        let currentStartDate = new Date(inputTuNgayVal);
+                        let nextMonday = new Date(currentStartDate);
+                        nextMonday.setDate(nextMonday.getDate() + 7); // Tính ngày thứ 2 tuần sau
+                        
+                        let dd = String(nextMonday.getDate()).padStart(2, '0');
+                        let mm = String(nextMonday.getMonth() + 1).padStart(2, '0');
+                        let yyyy = nextMonday.getFullYear();
+                        
+                        stkInput.value = dd + mm + yyyy; // Gán theo định dạng ddmmyyyy
+                    }
+                }
+                // --- KẾT THÚC ---
+
                 destText = "STK " + (stkInput.value || "...");
             } else if (destVal === 'quy') {
                 stkInput.style.display = 'none';
