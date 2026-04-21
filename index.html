@@ -475,10 +475,98 @@
 
             @page { size: A4; margin: 10mm 10mm; }
         }
+        /* === CSS HỆ THỐNG AUTH === */
+        .auth-wrapper {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: url('https://images.unsplash.com/photo-1556761175-5973dc0f32b7?q=80&w=2000&auto=format&fit=crop') center/cover;
+            display: flex; justify-content: center; align-items: center; z-index: 100000;
+        }
+        .auth-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: linear-gradient(135deg, rgba(15, 15, 15, 0.85) 0%, rgba(0, 0, 0, 0.6) 100%); 
+            backdrop-filter: blur(8px);
+        }
+        .auth-box {
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(20px);
+            padding: 45px 50px; 
+            border-radius: 16px; 
+            width: 90%; max-width: 440px; 
+            position: relative; z-index: 2; 
+            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.6);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            font-family: Arial, sans-serif;
+        }
+        .auth-title { 
+            text-align: center; font-size: 26px; font-weight: 900; margin-bottom: 5px; 
+            text-transform: uppercase; letter-spacing: 1px;
+            background: linear-gradient(45deg, #1a1a1a, #b8860b);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .auth-subtitle {
+            text-align: center; font-size: 11px; color: #888; font-weight: bold; margin-bottom: 30px; letter-spacing: 2px; text-transform: uppercase;
+        }
+        .auth-box .form-group { margin-bottom: 20px; display: block; max-width: 100%; }
+        .auth-box .form-group label {
+            font-size: 13px; color: #555; font-weight: bold; letter-spacing: 0.5px; display: block; margin-bottom: 8px; text-align: left;
+        }
+        .auth-box input {
+            border: 1px solid #ddd; padding: 14px 16px; border-radius: 8px; background: #fcfcfc; transition: all 0.3s ease; width: 100%; box-sizing: border-box; text-align: left;
+        }
+        .auth-box input:focus {
+            border-color: #b8860b; background: #fff; box-shadow: 0 0 0 4px rgba(184, 134, 11, 0.1); outline: none;
+        }
+        .auth-box .btn-main {
+            background: linear-gradient(135deg, #1a1a1a, #333); color: #b8860b;
+            border: none; border-radius: 8px; padding: 16px; font-size: 15px; font-weight: bold; letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease; text-transform: uppercase; width: 100%; cursor: pointer; display: block;
+        }
+        .auth-box .btn-main:hover {
+            transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); background: linear-gradient(135deg, #000, #1a1a1a);
+        }
+        .auth-switch { text-align: center; margin-top: 25px; font-size: 13px; cursor: pointer; color: #666; transition: color 0.3s ease; display: block; }
+        .auth-switch:hover { color: #b8860b; }
     </style>
 </head>
 <body>
+<div id="auth-screen" class="auth-wrapper">
+    <div class="auth-overlay"></div>
+    
+    <div class="auth-box" id="login-box">
+        <div class="auth-title">HỆ THỐNG QUẢN LÝ</div>
+        <div class="auth-subtitle">BỘ PHẬN KẾ HOẠCH CHI TIÊU</div>
+        <div class="form-group">
+            <label>SỐ ĐIỆN THOẠI</label>
+            <input type="tel" id="login-phone" placeholder="Nhập số điện thoại...">
+        </div>
+        <div class="form-group">
+            <label>MẬT KHẨU</label>
+            <input type="password" id="login-pass" placeholder="Nhập mật khẩu..." onkeydown="if(event.key === 'Enter') handleLogin()">
+        </div>
+        <button class="btn-main" onclick="handleLogin()">ĐĂNG NHẬP HỆ THỐNG</button>
+        <div class="auth-switch" onclick="switchAuth('register')">Chưa có tài khoản? Tạo mới ngay</div>
+    </div>
 
+    <div class="auth-box" id="register-box" style="display:none;">
+        <div class="auth-title">TẠO TÀI KHOẢN</div>
+        <div class="auth-subtitle">Đăng ký thành viên mới</div>
+        <div class="form-group">
+            <label>HỌ VÀ TÊN</label>
+            <input type="text" id="reg-name" placeholder="Nhập họ và tên..." oninput="this.value = this.value.toUpperCase()">
+        </div>
+        <div class="form-group">
+            <label>SỐ ĐIỆN THOẠI</label>
+            <input type="tel" id="reg-phone" placeholder="Nhập số điện thoại...">
+        </div>
+        <div class="form-group">
+            <label>MẬT KHẨU</label>
+            <input type="password" id="reg-pass" placeholder="Tạo mật khẩu...">
+        </div>
+        <button class="btn-main" style="background: linear-gradient(135deg, #b8860b, #8b6508); color: white;" onclick="handleRegister()">ĐĂNG KÝ NGAY</button>
+        <div class="auth-switch" onclick="switchAuth('login')">← Đã có tài khoản? Đăng nhập</div>
+    </div>
+</div>
+    <div id="main-app" style="display: none; width: 100%;">
 <div class="navbar">
     <div class="dropdown">
         <button class="menu-btn" onclick="toggleMenu()">&#9776;</button>
@@ -838,8 +926,67 @@
         <button type="button" class="btn-save" style="background-color:#e74c3c;" onclick="confirmCancelPrint()">Xác nhận hủy</button>
     </div>
 </div>
-
+</div>
 <script>
+    // --- MODULE AUTH JAVASCRIPT ---
+    const AUTH_DB_URL = "https://kiemdem-b7042-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB.json"; 
+    let systemAuthDB = {};
+    let activeUserPhone = null;
+
+    async function loadAuthDB() {
+        try {
+            let res = await fetch(AUTH_DB_URL);
+            if (res.ok) {
+                let data = await res.json();
+                if(data) systemAuthDB = data;
+            }
+        } catch(e) { console.error("Lỗi tải Auth DB", e); }
+    }
+
+    function saveAuthDB() {
+        fetch(AUTH_DB_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(systemAuthDB) });
+    }
+
+    function switchAuth(type) {
+        document.getElementById('login-box').style.display = type === 'login' ? 'block' : 'none';
+        document.getElementById('register-box').style.display = type === 'register' ? 'block' : 'none';
+    }
+
+    function handleRegister() {
+        let name = document.getElementById('reg-name').value.trim().toUpperCase();
+        let phone = document.getElementById('reg-phone').value.trim();
+        let pass = document.getElementById('reg-pass').value;
+
+        if (!name || !phone || !pass) { alert("Vui lòng điền đủ thông tin!"); return; }
+        if (systemAuthDB[phone]) { alert("Số điện thoại này đã được đăng ký!"); return; }
+
+        systemAuthDB[phone] = { name: name, password: pass, role: 'user' };
+        saveAuthDB();
+        alert("Đăng ký thành công! Vui lòng đăng nhập.");
+        switchAuth('login');
+        document.getElementById('login-phone').value = phone;
+    }
+
+    function handleLogin() {
+        let phone = document.getElementById('login-phone').value.trim();
+        let pass = document.getElementById('login-pass').value;
+
+        if (!phone || !pass) { alert("Vui lòng nhập đủ Số điện thoại và Mật khẩu!"); return; }
+        if (!systemAuthDB[phone]) { alert("Tài khoản không tồn tại hoặc dữ liệu đang tải!"); return; }
+        if (systemAuthDB[phone].password !== pass) { alert("Sai mật khẩu!"); return; }
+
+        activeUserPhone = phone;
+        
+        // Chuyển đổi giao diện
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        
+        // Khởi động ứng dụng gốc
+        startOriginalApp();
+    }
+
+    loadAuthDB();
+    // --- KẾT THÚC MODULE AUTH JAVASCRIPT ---
     // URL FIREBASE 
     const DB_URL = "https://kehoachthuchi-b923b-default-rtdb.asia-southeast1.firebasedatabase.app/appData.json";
 
@@ -2453,8 +2600,9 @@
         setTimeout(() => window.print(), 200);
     }
 
-    window.onload = async function() { 
+    async function startOriginalApp() { 
         // 1. Calculate max valid date
+        // ...
         const currentMonday = getMonday(getGMT7Date());
         let maxMonday = new Date(currentMonday);
         maxMonday.setDate(currentMonday.getDate() + 7);
