@@ -1256,11 +1256,55 @@
 
     function handleLogoutSilent() {
         activeUserPhone = null;
+        // Xóa sạch cache dữ liệu để không bị lẫn khi tài khoản khác đăng nhập
+        allWeeksData = {};
+        expenseData = {};
+        sampleExpenses = [];
+        printHistory = [];
+        currentWeekKey = '';
+        
         document.getElementById('auth-screen').style.display = 'flex';
         document.getElementById('main-app').style.display = 'none';
         document.getElementById('login-pass').value = '';
         generateCaptcha();
     }
+
+    // --- BỔ SUNG HÀM ĐỔI MẬT KHẨU ---
+    function openChangePassModal() {
+        document.getElementById('cp-old').value = '';
+        document.getElementById('cp-new').value = '';
+        
+        let isForced = systemUsers[activeUserPhone].mustChangePass;
+        // Nếu bị ép đổi (do Admin reset), ẩn ô nhập mật khẩu cũ
+        if (isForced) {
+            document.getElementById('cp-old').parentElement.style.display = 'none';
+        } else {
+            document.getElementById('cp-old').parentElement.style.display = 'block';
+        }
+        
+        document.getElementById('modal-change-pass').style.display = 'block';
+    }
+
+    function confirmChangePass() {
+        let oldP = document.getElementById('cp-old').value;
+        let newP = document.getElementById('cp-new').value;
+        let isForced = systemUsers[activeUserPhone].mustChangePass;
+
+        if (!newP) return alert("Vui lòng nhập mật khẩu mới!");
+        
+        if (!isForced) {
+            if (!oldP) return alert("Vui lòng nhập mật khẩu hiện tại!");
+            if (systemUsers[activeUserPhone].password !== oldP) return alert("Mật khẩu cũ không chính xác!");
+        }
+
+        systemUsers[activeUserPhone].password = newP;
+        systemUsers[activeUserPhone].mustChangePass = false; // Tắt cờ ép đổi
+        saveAuthDBSilent();
+        
+        alert("Đổi mật khẩu thành công!");
+        document.getElementById('modal-change-pass').style.display = 'none';
+    }
+    // --- KẾT THÚC BỔ SUNG HÀM ĐỔI MẬT KHẨU ---
 
     function handleLogout() {
         if(confirm("Bạn có chắc chắn muốn đăng xuất?")) { handleLogoutSilent(); }
@@ -1453,8 +1497,11 @@
     loadAuthDB();
     generateCaptcha(); // Load captcha initially
     // --- KẾT THÚC MODULE AUTH JAVASCRIPT ---
-    // URL FIREBASE 
-    const DB_URL = "https://kehoachthuchi-b923b-default-rtdb.asia-southeast1.firebasedatabase.app/appData.json";
+   // URL FIREBASE TÁCH RIÊNG THEO TÀI KHOẢN
+    const BASE_DATA_URL = "https://kehoachthuchi-b923b-default-rtdb.asia-southeast1.firebasedatabase.app/usersData/";
+    function getUserDataURL() {
+        return BASE_DATA_URL + activeUserPhone + ".json";
+    }
 
     const daysArr = ['thu-2', 'thu-3', 'thu-4', 'thu-5', 'thu-6', 'thu-7', 'chua-nhat'];
     const daysName = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chúa nhật'];
@@ -1513,21 +1560,31 @@
 
     async function loadFromFirebase() {
         try {
-            let res = await fetch(DB_URL);
+            let res = await fetch(getUserDataURL());
+            
+            // Đặt lại dữ liệu mặc định trống trước khi tải dữ liệu cá nhân
+            allWeeksData = {}; 
+            sampleExpenses = []; 
+            printHistory = [];
+            document.getElementById('input-tien-mat').value = 0;
+            document.getElementById('input-ngan-hang').value = 0;
+            document.getElementById('input-thu-nhap-tm').value = 0;
+            document.getElementById('input-thu-nhap-nh').value = 0;
+            
             if (res.ok) {
                 let data = await res.json();
                 if (data) {
                     if (data.allWeeksData) allWeeksData = data.allWeeksData;
                     if (data.sampleExpenses) sampleExpenses = data.sampleExpenses;
                     if (data.printHistory) printHistory = data.printHistory;
-                   if (data.banGiao) {
+                    if (data.banGiao) {
                         document.getElementById('input-tien-mat').value = data.banGiao.tienMat || 0;
                         document.getElementById('input-ngan-hang').value = data.banGiao.nganHang || 0;
                         document.getElementById('input-thu-nhap-tm').value = data.banGiao.thuNhapTM || 0;
                         document.getElementById('input-thu-nhap-nh').value = data.banGiao.thuNhapNH || 0;
-                        tinhTongBanGiao();
                     }
                 }
+                tinhTongBanGiao();
                 setStatus("(Dữ liệu đã đồng bộ)", "#2ecc71");
             } else {
                 setStatus("(Tải dữ liệu thất bại)", "#e74c3c");
@@ -1539,6 +1596,7 @@
     }
 
     async function saveToFirebase() {
+        if(!activeUserPhone) return; // Bảo mật: Chỉ lưu khi có user đăng nhập
         setStatus("(Đang lưu...)", "#f39c12");
         saveCurrentWeekLocally(); 
         let payload = {
@@ -1553,7 +1611,7 @@
             }
         };
         try {
-            let res = await fetch(DB_URL, {
+            let res = await fetch(getUserDataURL(), {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -1565,7 +1623,6 @@
             setStatus("(Lỗi lưu dữ liệu)", "#e74c3c");
         }
     }
-
     function scheduleSave() {
         setStatus("(Chờ lưu...)", "#f39c12");
         clearTimeout(saveTimeout);
