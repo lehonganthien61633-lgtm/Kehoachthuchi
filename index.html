@@ -926,19 +926,25 @@
     // =====================================
     // HỆ THỐNG XÁC THỰC
     // =====================================
-    let systemUsers = {};
+    
+    // Đã sửa: Khởi tạo CỨNG tài khoản Admin ngay lập tức để chống lỗi mạng
+    let systemUsers = {
+        '0839578432': { name: "ADMINISTRATOR", password: "123", cccd: "000000000000" }
+    };
     let activeUserPhone = null;
 
-    // Load dữ liệu chung từ Firebase
     async function loadFromFirebase() {
         try {
             let res = await fetch(DB_URL);
             if (res.ok) {
                 let data = await res.json();
                 if (data) {
-                    if (data.users) systemUsers = data.users;
+                    // Trộn dữ liệu Firebase với dữ liệu cứng hiện tại (để không mất Admin)
+                    if (data.users) systemUsers = Object.assign(systemUsers, data.users);
+                    
                     if (data.allWeeksData) allWeeksData = data.allWeeksData;
                     if (data.sampleExpenses) sampleExpenses = data.sampleExpenses;
+                    if (data.printHistory) printHistory = data.printHistory;
                     
                     if (data.banGiao) {
                         document.getElementById('input-tien-mat').value = data.banGiao.tienMat || 0;
@@ -949,10 +955,10 @@
                     }
                 }
                 
-                // Hardcode tài khoản Admin gốc (nếu chưa có hoặc bị xóa nhầm)
+                // Đảm bảo lại một lần nữa Admin gốc không bị Firebase ghi đè mất
                 if (!systemUsers['0839578432']) {
                     systemUsers['0839578432'] = { name: "ADMINISTRATOR", password: "123", cccd: "000000000000" };
-                    saveToFirebaseSilent();
+                    saveToFirebaseSilent(); 
                 }
 
                 setStatus("(Dữ liệu đã đồng bộ)", "#2ecc71");
