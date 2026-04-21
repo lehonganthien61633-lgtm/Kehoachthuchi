@@ -7,6 +7,58 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Libre+Barcode+128+Text&display=swap');
 
+        /* === CSS HỆ THỐNG AUTH (LUXURY THEME) === */
+        .auth-wrapper {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: url('https://images.unsplash.com/photo-1556761175-5973dc0f32b7?q=80&w=2000&auto=format&fit=crop') center/cover;
+            display: flex; justify-content: center; align-items: center; z-index: 100000;
+        }
+        .auth-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: linear-gradient(135deg, rgba(15, 15, 15, 0.85) 0%, rgba(0, 0, 0, 0.6) 100%); 
+            backdrop-filter: blur(8px);
+        }
+        .auth-box {
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(20px);
+            padding: 45px 50px; 
+            border-radius: 16px; 
+            width: 90%; max-width: 440px; 
+            position: relative; z-index: 2; 
+            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.6);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            animation: authFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes authFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .auth-title { 
+            text-align: center; font-size: 26px; font-weight: 900; margin-bottom: 5px; 
+            text-transform: uppercase; letter-spacing: 1px;
+            background: linear-gradient(45deg, #1a1a1a, #b8860b);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .auth-subtitle {
+            text-align: center; font-size: 11px; color: #888; font-weight: bold; margin-bottom: 30px; letter-spacing: 2px; text-transform: uppercase;
+        }
+        .auth-box .form-group label {
+            font-size: 13px; color: #555; font-weight: bold; letter-spacing: 0.5px; display: block; margin-bottom: 8px;
+        }
+        .auth-box input {
+            border: 1px solid #ddd; padding: 14px 16px; border-radius: 8px; background: #fcfcfc; transition: all 0.3s ease; width: 100%; box-sizing: border-box;
+        }
+        .auth-box input:focus {
+            border-color: #b8860b; background: #fff; box-shadow: 0 0 0 4px rgba(184, 134, 11, 0.1); outline: none;
+        }
+        .auth-box .btn-main {
+            background: linear-gradient(135deg, #1a1a1a, #333); color: #b8860b;
+            border: none; border-radius: 8px; padding: 16px; font-size: 15px; font-weight: bold; letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease; text-transform: uppercase; width: 100%; cursor: pointer;
+        }
+        .auth-box .btn-main:hover {
+            transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); background: linear-gradient(135deg, #000, #1a1a1a);
+        }
+        .auth-switch { text-align: center; margin-top: 25px; font-size: 13px; cursor: pointer; color: #666; transition: color 0.3s ease; }
+        .auth-switch:hover { color: #b8860b; }
+
         /* Tùy chỉnh Font và Giao diện tổng thể */
         body {
             font-family: "Times New Roman", Times, serif;
@@ -478,6 +530,7 @@
     </style>
 </head>
 <body>
+
 <div id="auth-screen" class="auth-wrapper">
     <div class="auth-overlay"></div>
     
@@ -539,76 +592,402 @@
         <div class="auth-switch" onclick="switchAuth('login')">← Hủy và quay lại</div>
     </div>
 </div>
-    <div id="main-app" style="display:none; width: 100%;">
-    <div class="navbar">...</div>
+
+<div id="main-app" style="display:none; width: 100%;">
+    <div class="navbar">
+        <div class="dropdown">
+            <button class="menu-btn" onclick="toggleMenu()">☰</button>
+            <div id="myDropdown" class="dropdown-content">
+                <a onclick="switchModule('module-ban-giao')">Bàn giao tuần trước</a>
+                <a onclick="switchModule('module-thoi-gian')">Thời gian</a>
+                <div class="dropdown-submenu">
+                    <a onclick="switchModule('module-chi-tieu-tuan')">Nội dung chi tuần »</a>
+                    <div class="dropdown-content-sub" id="submenu-days">
+                    </div>
+                </div>
+                <a onclick="switchModule('module-site-2')">Bảng Hệ Số Nộp Quỹ</a>
+                <a onclick="switchModule('module-ghi-chu')">Ghi chú</a>
+                <a onclick="switchModule('module-in-an'); renderPrintHistory();"><span style="color:#0056b3; font-weight:bold;">🖨️ In Kế Hoạch</span></a>
+                <a onclick="handleLogout()" style="color:#e74c3c; border-top: 1px solid #ccc; font-weight: bold;">🚪 Đăng Xuất</a>
+            </div>
+        </div>
+        <h3 style="margin: 0; font-weight: bold; font-family: 'Times New Roman', Times, serif; letter-spacing: 1px;">KẾ HOẠCH CHI TIÊU <span id="save-status">Đang tải dữ liệu...</span></h3>
+    </div>
+
     <div id="print-area"></div>
-    <div class="container">...</div>
+
+    <div class="container">
+        <div id="module-ban-giao" class="module active">
+            <h2 class="module-title">Bàn Giao Tuần Trước</h2>
+            <div class="form-group">
+                <label>Tiền mặt (VNĐ):</label>
+                <input type="text" id="input-tien-mat" value="0">
+            </div>
+            <div class="form-group">
+                <label>Ngân hàng (VNĐ):</label>
+                <input type="text" id="input-ngan-hang" value="0">
+            </div>
+            
+            <h3 style="text-align: center; font-size: 16px; margin-top: 20px; border-bottom: 1px dashed #ccc; padding-bottom: 5px;">Thu Nhập Dự Kiến</h3>
+            <div class="form-group">
+                <label>Tiền mặt (VNĐ):</label>
+                <input type="text" id="input-thu-nhap-tm" value="0">
+            </div>
+            <div class="form-group">
+                <label>Ngân hàng (VNĐ):</label>
+                <input type="text" id="input-thu-nhap-nh" value="0">
+            </div>
+
+            <div class="form-group" style="border-top: 1px solid #000; padding-top: 15px; margin-top: 25px;">
+                <label>Tổng quỹ chi tiêu tuần này:</label>
+                <span id="hien-thi-tong-ban-giao" class="total-display">0 đ</span>
+            </div>
+
+            <div style="margin-top: 30px; border-top: 2px solid #000; padding-top: 20px;">
+                <h3 style="text-align: center; text-transform: uppercase; margin-top: 0;">Dự kiến chi của tuần</h3>
+                <table>
+                    <thead>
+                        <tr><th>Ăn sáng</th><th>Ăn trưa</th><th>Ăn tối</th><th>Di chuyển</th><th>Tiết kiệm</th><th>Khác</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td id="dudinh-ansang">0 đ</td>
+                            <td id="dudinh-antrua">0 đ</td>
+                            <td id="dudinh-antoi">0 đ</td>
+                            <td id="dudinh-dichuyen">0 đ</td>
+                            <td id="dudinh-tietkiem">0 đ</td>
+                            <td id="dudinh-khac">0 đ</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="total-display" style="text-align: right; margin-top: 10px;">
+                    Tổng chi dự kiến tuần: <span id="dudinh-tong" style="color: #d32f2f;">0 đ</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="module-thoi-gian" class="module">
+            <h2 class="module-title">Thông Tin Thời Pháp</h2>
+            <div class="form-group">
+                <label>Từ ngày (Bắt đầu tuần):</label>
+                <div class="date-wrapper">
+                    <span class="date-display" id="display-tu-ngay"></span>
+                    <input type="date" id="input-tu-ngay">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Đến ngày (Chúa nhật):</label>
+                <input type="text" id="input-den-ngay" readonly>
+            </div>
+            <div class="form-group">
+                <label>Tuần:</label>
+                <input type="text" id="input-tuan" readonly>
+            </div>
+            <div class="form-group">
+                <label>Tháng/Năm:</label>
+                <input type="text" id="input-thang-nam" readonly style="width: 250px;">
+            </div>
+        </div>
+
+        <div id="module-chi-tieu-tuan" class="module">
+            <h2 class="module-title">Nội Dung Chi Tuần</h2>
+            <div id="tuan-container"></div>
+        </div>
+
+        <div id="module-site-2" class="module">
+            <h2 class="module-title">Bảng Hệ Số Nộp Quỹ</h2>
+            <div style="margin-bottom: 15px; text-align: right;">
+                <button class="btn-sample" style="margin-left: 0;" onclick="openFundManager()">Quản lý quỹ</button>
+            </div>
+            <table class="modal-table">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">STT</th>
+                        <th style="width: 8%;">Năm</th>
+                        <th style="width: 8%;">Tuần</th>
+                        <th style="width: 25%;">Tên Quỹ</th>
+                        <th style="width: 25%;">Đối tượng chi</th>
+                        <th style="width: 12%;">Hệ số nộp</th>
+                        <th style="width: 17%;">Thứ sẽ nộp</th>
+                    </tr>
+                </thead>
+                <tbody id="fund-table-body">
+                </tbody>
+            </table>
+            
+            <div class="fund-summary-box">
+                <div class="fund-summary-item">
+                    <span>Tổng tiền nộp quỹ tuần này:</span>
+                    <span id="display-tong-tien-quy" style="color: #d32f2f;">0 đ</span>
+                </div>
+                <div class="fund-summary-item">
+                    <span>Tỷ lệ so với hạn mức (1.000.000 đ):</span>
+                    <span id="display-phan-tram-quy">0%</span>
+                </div>
+            </div>
+
+            <p style="font-style: italic; color: #666; font-size: 14px; text-align: center; margin-top: 15px;">* Lưu ý: Mỗi 1 hệ số tương ứng 100.000đ. Khi nhập Hệ số và chọn Thứ, dữ liệu sẽ tự động cập nhật vào mục "Khác".</p>
+        </div>
+
+        <div id="module-ghi-chu" class="module">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; margin-bottom: 20px; padding-bottom: 10px;">
+                <h2 class="module-title" style="border:none; margin:0; padding:0;">Ghi Chú</h2>
+                <button class="btn-sample" style="margin:0;" onclick="toggleNoteEdit()">Thay đổi nội dung</button>
+            </div>
+
+            <div id="note-edit-area" class="note-edit-area" style="display: none;">
+                <div style="margin-bottom: 10px; font-weight: bold;">Quyết định bù đắp chi phí:</div>
+                <div>
+                    <label><input type="radio" name="note-budap" value="không" onchange="renderNoteDisplay()"> Không</label>
+                    <label><input type="radio" name="note-budap" value="cho phép" onchange="renderNoteDisplay()"> Cho phép</label>
+                </div>
+
+                <div style="margin-bottom: 10px; font-weight: bold; margin-top: 15px; border-top: 1px dashed #ccc; padding-top: 10px;">Tùy chọn xử lý tiền dư:</div>
+                <div>
+                    <label><input type="radio" name="note-submit" value="khong_nop" onchange="renderNoteDisplay()"> Không nộp</label>
+                    <label><input type="radio" name="note-submit" value="nop" onchange="renderNoteDisplay()"> Nộp</label>
+                </div>
+                
+                <div id="note-nop-options" style="margin-top: 15px; display: none;">
+                    <div style="margin-bottom: 10px;">
+                        <span style="font-weight: bold; margin-right:10px;">Tích lũy đến:</span>
+                        <label><input type="radio" name="note-amount" value="500,000đ" onchange="renderNoteDisplay()"> 500,000đ</label>
+                        <label><input type="radio" name="note-amount" value="750,000đ" onchange="renderNoteDisplay()"> 750,000đ</label>
+                        <label><input type="radio" name="note-amount" value="1,000,000đ" onchange="renderNoteDisplay()"> 1,000,000đ</label>
+                        <label><input type="radio" name="note-amount" value="custom" onchange="renderNoteDisplay()"> Khác: <input type="text" id="note-custom-amount" class="note-input" placeholder="Nhập số tiền..." oninput="dinhDangDauPhay(this); renderNoteDisplay()" style="width: 100px; padding: 2px; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;"></label>
+                    </div>
+                    <div>
+                        <span style="font-weight: bold; margin-right:10px;">Nơi nộp:</span>
+                        <label><input type="radio" name="note-dest" value="stk" onchange="renderNoteDisplay()"> STK</label>
+                        <input type="text" id="note-stk-input" class="note-input" placeholder="Nhập tên/số STK..." oninput="renderNoteDisplay()" style="width: 150px; display:none; padding: 3px; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;">
+                        
+                        <label><input type="radio" name="note-dest" value="quy" onchange="renderNoteDisplay()"> Quỹ</label>
+                        <select id="note-quy-select" onchange="renderNoteDisplay()" style="display:none; padding: 3px; font-family: inherit; border: none; border-bottom: 1px dashed #000; background: transparent; outline: none;">
+                            <option value="">-- Chọn Quỹ --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 10px; font-weight: bold; margin-top: 15px; border-top: 1px dashed #ccc; padding-top: 10px;">Phần trăm được phép chi (0-100):</div>
+                <div>
+                    Từ <input type="text" id="note-pct-min" class="note-input" value="85" style="width: 40px; text-align: center; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;" oninput="validatePercent(this); renderNoteDisplay()"> 
+                    đến <input type="text" id="note-pct-max" class="note-input" value="100" style="width: 40px; text-align: center; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;" oninput="validatePercent(this); renderNoteDisplay()">
+                </div>
+            </div>
+
+            <div style="line-height: 1.8; text-align: justify; font-size: 16px;">
+                <p class="note-paragraph">* Kế hoạch chi tiêu tuần <strong id="note-tuan-2"></strong> được thiết kế và xây dựng bởi bộ phận Kế hoạch và Tài chánh trực thuộc TTQLDT.<br>
+                Đã trình lên Giám đốc TTQLDT kiểm tra và phê duyệt vào ngày <strong id="note-ngay-duyet"></strong>.<br>
+                Mọi vấn đề cần được giải đáp liên hệ trực tiếp tại văn phòng Kế hoạch và Tài chánh.</p>
+                
+                <p class="note-paragraph">* Trên đây là bản kế hoạch chi tiêu cho tuần <strong id="note-tuan"></strong>, có hiệu lực từ 00h00 ngày <strong id="note-tu-ngay"></strong>, hạn sử dụng tới 23h59 ngày <strong id="note-den-ngay"></strong> sẽ hết hiệu lực và được thay bằng bản kế hoạch cho tuần tiếp theo.<br>
+                Khuyến khích chấp hành chi theo đúng bản kế hoạch này.</p>
+
+                <p class="note-paragraph" id="note-display-budap">* Nội các quyết định ☐ không ☐ cho phép sử dụng nguồn tiền dư từ tuần trước để bù đắp chi phí cho tuần này.</p>
+
+                <p class="note-paragraph">* Cuối mỗi ngày phải tổng kết lại số tiền đã sử dụng vào phần mềm MISA Sổ Thu Chi để đối chiếu với kế hoạch chi tiêu và cuối mỗi tuần phải nhập tiền tồn vào Phần mềm kiểm toán và xuất ra Phiếu kiểm toán và Phiếu yêu cầu cấp chi phí cho tuần tiếp theo.</p>
+
+                <p class="note-paragraph" id="note-display-p3" style="font-weight: bold; color: #2c3e50;">* Vui lòng bấm "Thay đổi nội dung" để cấu hình phần xử lý tiền dư.</p>
+
+                <p class="note-paragraph">* Một số khuyến nghị cho tuần <strong id="note-tuan-3"></strong>:<br>
+                    + Phần trăm được phép chi có thể lấy đến 2 chữ số thập phân sau dấu phẩy.<br>
+                    + Phần trăm được phép chi: <span id="note-display-pct" style="font-weight:bold;">85 đến 100</span></p>
+            </div>
+        </div>
+
+        <div id="module-in-an" class="module">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; margin-bottom: 20px; padding-bottom: 10px;">
+                <h2 class="module-title" style="border:none; margin:0; padding:0;">In Kế Hoạch & Lịch Sử</h2>
+            </div>
+            <div class="form-group" style="max-width: 600px;">
+                <label>Chọn tuần in (Ngày bắt đầu):</label>
+                <div class="date-wrapper" style="width: 250px;">
+                    <span class="date-display" id="display-in-ngay"></span>
+                    <input type="date" id="input-in-ngay" onchange="updateInNgayDisplay()">
+                </div>
+            </div>
+            <button class="btn-save" style="margin-top: 5px; margin-bottom: 20px; background-color: #3498db;" onclick="executePrint()">TẠO BẢN IN</button>
+
+            <h3 style="margin-top: 30px; font-size: 18px; border-bottom: 1px solid #ccc; padding-bottom: 5px;">Lịch Sử In Kế Hoạch</h3>
+            <table class="modal-table">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">STT</th>
+                        <th style="width: 20%;">Thời Gian In</th>
+                        <th style="width: 10%;">Tuần In</th>
+                        <th style="width: 20%;">MSLT</th>
+                        <th style="width: 20%;">Mã Đối Soát</th>
+                        <th style="width: 10%;">Hủy</th>
+                        <th style="width: 15%;">Hành Động</th>
+                    </tr>
+                </thead>
+                <tbody id="print-history-tbody">
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
-    /* === CSS HỆ THỐNG AUTH (LUXURY THEME) === */
-        .auth-wrapper {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: url('https://images.unsplash.com/photo-1556761175-5973dc0f32b7?q=80&w=2000&auto=format&fit=crop') center/cover;
-            display: flex; justify-content: center; align-items: center; z-index: 100000;
-        }
-        .auth-overlay {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-            background: linear-gradient(135deg, rgba(15, 15, 15, 0.85) 0%, rgba(0, 0, 0, 0.6) 100%); 
-            backdrop-filter: blur(8px);
-        }
-        .auth-box {
-            background: rgba(255, 255, 255, 0.95); 
-            backdrop-filter: blur(20px);
-            padding: 45px 50px; 
-            border-radius: 16px; 
-            width: 90%; max-width: 440px; 
-            position: relative; z-index: 2; 
-            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.6);
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            animation: authFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        @keyframes authFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        .auth-title { 
-            text-align: center; font-size: 26px; font-weight: 900; margin-bottom: 5px; 
-            text-transform: uppercase; letter-spacing: 1px;
-            background: linear-gradient(45deg, #1a1a1a, #b8860b);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        }
-        .auth-subtitle {
-            text-align: center; font-size: 11px; color: #888; font-weight: bold; margin-bottom: 30px; letter-spacing: 2px; text-transform: uppercase;
-        }
-        .auth-box .form-group label {
-            font-size: 13px; color: #555; font-weight: bold; letter-spacing: 0.5px; display: block; margin-bottom: 8px;
-        }
-        .auth-box input {
-            border: 1px solid #ddd; padding: 14px 16px; border-radius: 8px; background: #fcfcfc; transition: all 0.3s ease; width: 100%; box-sizing: border-box;
-        }
-        .auth-box input:focus {
-            border-color: #b8860b; background: #fff; box-shadow: 0 0 0 4px rgba(184, 134, 11, 0.1); outline: none;
-        }
-        .auth-box .btn-main {
-            background: linear-gradient(135deg, #1a1a1a, #333); color: #b8860b;
-            border: none; border-radius: 8px; padding: 16px; font-size: 15px; font-weight: bold; letter-spacing: 1px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease; text-transform: uppercase; width: 100%; cursor: pointer;
-        }
-        .auth-box .btn-main:hover {
-            transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); background: linear-gradient(135deg, #000, #1a1a1a);
-        }
-        .auth-switch { text-align: center; margin-top: 25px; font-size: 13px; cursor: pointer; color: #666; transition: color 0.3s ease; }
-        .auth-switch:hover { color: #b8860b; }
+
+<div style="text-align: center; margin-top: 10px; padding: 20px; color: #333; width: 100%;">
+    <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+        <img src="https://lh3.googleusercontent.com/d/17dh-SYcmGxXsFiFOvZihF8PgsM3vHEEV" alt="[LOGO]" style="height: 80px; display: inline-block;"> 
+        <span style="font-size: 16px; font-weight: bold; color: #1a1a1a;">Copyright © 2026 Thiên Trường Software. All rights reserved.</span>
+    </div>
+    <div style="max-width: 650px; margin: 15px auto 0; border-top: 1px solid #ccc; padding-top: 10px; font-size: 13px; color: #444; line-height: 1.6;">
+        Established March 22, 2026 | Saigon, Vietnam | https://lehonganthien61633-lgtm.github.io/kiemtoan/<br>
+        <span style="font-style: italic;">Bản quyền thuộc về Thiên Trường Software</span>
+    </div>
+</div>
+
+<div id="modal-expense" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeExpenseModal()">×</span>
+        <h2 class="module-title" id="expense-modal-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Điều chỉnh chi phí</h2>
+        <table class="modal-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 5%;">Mẫu</th>
+                    <th style="width: 25%;">Nội dung chi</th>
+                    <th style="width: 20%;">Đối tượng chi</th>
+                    <th style="width: 15%;">Giá tiền (VNĐ)</th>
+                    <th style="width: 10%;">SL</th>
+                    <th style="width: 15%;">Thành tiền</th>
+                    <th style="width: 5%;">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="modal-expense-tbody">
+            </tbody>
+        </table>
+        <button type="button" class="btn-add-row" onclick="addModalRow()">+ Thêm dòng</button>
+        <button type="button" class="btn-sample" onclick="targetRowForSample=null; openSampleModal()">Chỉnh sửa mẫu gốc</button>
+        <button id="btn-save-expense" class="btn-save">Hoàn thành</button>
+    </div>
+</div>
+
+<div id="modal-select-sample" class="modal" style="z-index: 35;">
+    <div class="modal-content">
+        <span class="close" onclick="closeSampleSelectModal()">×</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Chọn Chi Tiêu Mẫu</h2>
+        <table class="modal-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 30%;">Nội dung chi</th>
+                    <th style="width: 30%;">Đối tượng chi</th>
+                    <th style="width: 20%;">Giá tiền (VNĐ)</th>
+                    <th style="width: 15%;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="modal-select-sample-tbody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="modal-sample" class="modal" style="z-index: 40;">
+    <div class="modal-content">
+        <span class="close" onclick="closeSampleModal()">×</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Quản Lý Chi Tiêu Mẫu</h2>
+        <table class="modal-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 35%;">Nội dung chi</th>
+                    <th style="width: 30%;">Đối tượng chi</th>
+                    <th style="width: 15%;">Giá tiền (VNĐ)</th>
+                    <th style="width: 10%;">Cấu hình</th>
+                    <th style="width: 5%;">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="modal-sample-tbody">
+            </tbody>
+        </table>
+        <button type="button" class="btn-add-row" onclick="addSampleRow()">+ Thêm mẫu</button>
+        <button type="button" class="btn-save" onclick="saveAndCloseSampleModal()">Lưu & Đóng</button>
+    </div>
+</div>
+
+<div id="modal-sample-config" class="modal" style="z-index: 50;">
+    <div class="modal-content" style="max-width: 400px; padding: 20px;">
+        <span class="close" onclick="closeSampleConfig()">×</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:15px; font-size:1.3em;">Danh mục áp dụng</h2>
+        <div id="config-toggles-container" style="margin-bottom: 20px;">
+            </div>
+        <button type="button" class="btn-save" onclick="saveSampleConfig()">Xác nhận</button>
+    </div>
+</div>
+
+<div id="modal-fund-manager" class="modal" style="z-index: 45;">
+    <div class="modal-content">
+        <span class="close" onclick="closeFundManager()">×</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Quản Lý Quỹ</h2>
+        <table class="modal-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 35%;">Tên Quỹ</th>
+                    <th style="width: 35%;">Đối tượng chi</th>
+                    <th style="width: 15%;">Ngày nộp</th>
+                    <th style="width: 10%;">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="modal-fund-manager-tbody">
+            </tbody>
+        </table>
+        <button type="button" class="btn-add-row" onclick="addFundManagerRow()">+ Thêm quỹ</button>
+        <button type="button" class="btn-save" onclick="saveFundManager()">Hoàn thành</button>
+    </div>
+</div>
+
+<div id="modal-cancel-print" class="modal" style="z-index: 60;">
+    <div class="modal-content" style="max-width:400px;">
+        <span class="close" onclick="document.getElementById('modal-cancel-print').style.display='none'">×</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Xác nhận hủy bản in</h2>
+        <div class="form-group" style="display:block;">
+            <label style="display:block; margin-bottom: 5px;">Ngày hủy:</label>
+            <input type="date" id="cancel-date" style="width:100%;">
+        </div>
+        <div class="form-group" style="display:block;">
+            <label style="display:block; margin-bottom: 5px;">Lý do hủy:</label>
+            <input type="text" id="cancel-reason" placeholder="Nhập lý do..." style="width:100%;">
+        </div>
+        <input type="hidden" id="cancel-hist-index">
+        <button type="button" class="btn-save" style="background-color:#e74c3c;" onclick="confirmCancelPrint()">Xác nhận hủy</button>
+    </div>
+</div>
+
+<script>
+    // URL FIREBASE 
+    const DB_URL = "https://kehoachthuchi-b923b-default-rtdb.asia-southeast1.firebasedatabase.app/appData.json";
+
+    const daysArr = ['thu-2', 'thu-3', 'thu-4', 'thu-5', 'thu-6', 'thu-7', 'chua-nhat'];
+    const daysName = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chúa nhật'];
+    const catsArr = ['ansang', 'antrua', 'antoi', 'dichuyen', 'tietkiem', 'khac'];
+    const catsName = ['Ăn sáng', 'Ăn trưa', 'Ăn tối', 'Di chuyển', 'Tiết kiệm', 'Khác'];
+    
+    let allWeeksData = {};
+    let currentWeekKey = '';
+    let expenseData = {};
+    let sampleExpenses = []; 
+    let printHistory = []; 
+    let currentDay = '';
+    let currentCat = '';
+    let targetRowForSample = null;
+    let currentSampleConfigRow = null;
+
     // =====================================
     // HỆ THỐNG XÁC THỰC
     // =====================================
     let systemUsers = {};
     let activeUserPhone = null;
 
-    // Thay thế loadFromFirebase cũ
     async function loadFromFirebase() {
         try {
             let res = await fetch(DB_URL);
             if (res.ok) {
                 let data = await res.json();
                 if (data) {
-                    // Tách logic lưu User và lưu Data
                     if (data.users) systemUsers = data.users;
                     if (data.allWeeksData) allWeeksData = data.allWeeksData;
                     if (data.sampleExpenses) sampleExpenses = data.sampleExpenses;
@@ -632,12 +1011,11 @@
         }
     }
 
-    // Ghi đè phương thức lưu Firebase để kẹp thêm data Users
     async function saveToFirebase() {
         setStatus("(Đang lưu...)", "#f39c12");
         saveCurrentWeekLocally(); 
         let payload = {
-            users: systemUsers, // Lưu kèm users
+            users: systemUsers,
             allWeeksData: allWeeksData,
             sampleExpenses: sampleExpenses,
             printHistory: printHistory,
@@ -689,7 +1067,7 @@
 
         activeUserPhone = phone;
         document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('main-app').style.display = 'block'; // Hiển thị App chính
+        document.getElementById('main-app').style.display = 'block'; 
         
         document.getElementById('login-pass').value = '';
     }
@@ -711,7 +1089,7 @@
             name: name, password: pass, cccd: cccd
         };
         
-        saveToFirebase(); // Cập nhật JSON Firebase
+        saveToFirebase(); 
 
         alert("Đăng ký thành công! Vui lòng đăng nhập.\n\nID Tài khoản của bạn là: " + newId);
         switchAuth('login');
@@ -734,384 +1112,16 @@
         alert(`✅ XÁC MINH THÀNH CÔNG!\nHệ thống tự động cấp mật khẩu mới cho bạn:\n\nMật khẩu mới: ${randomPass}\n\nVui lòng đăng nhập và đổi mật khẩu ngay!`);
         switchAuth('login');
     }
-<div class="navbar">
-    <div class="dropdown">
-        <button class="menu-btn" onclick="toggleMenu()">&#9776;</button>
-        <div id="myDropdown" class="dropdown-content">
-            <a onclick="switchModule('module-ban-giao')">Bàn giao tuần trước</a>
-            <a onclick="switchModule('module-thoi-gian')">Thời gian</a>
-            <div class="dropdown-submenu">
-                <a onclick="switchModule('module-chi-tieu-tuan')">Nội dung chi tuần &raquo;</a>
-                <div class="dropdown-content-sub" id="submenu-days">
-                </div>
-            </div>
-            <a onclick="switchModule('module-site-2')">Bảng Hệ Số Nộp Quỹ</a>
-            <a onclick="switchModule('module-ghi-chu')">Ghi chú</a>
-            <a onclick="switchModule('module-in-an'); renderPrintHistory();"><span style="color:var(--info); font-weight:bold;">🖨️ In Kế Hoạch</span></a>
-        </div>
-    </div>
-    <h3 style="margin: 0; font-weight: bold; font-family: 'Times New Roman', Times, serif; letter-spacing: 1px;">KẾ HOẠCH CHI TIÊU <span id="save-status">Đang tải dữ liệu...</span></h3>
-</div>
 
-<div id="print-area"></div>
+    function handleLogout() {
+        if(confirm("Bạn có chắc chắn muốn đăng xuất?")) {
+            activeUserPhone = null;
+            document.getElementById('auth-screen').style.display = 'flex';
+            document.getElementById('main-app').style.display = 'none';
+            document.getElementById('login-pass').value = '';
+        }
+    }
 
-<div class="container">
-    <div id="module-ban-giao" class="module active">
-        <h2 class="module-title">Bàn Giao Tuần Trước</h2>
-        <div class="form-group">
-            <label>Tiền mặt (VNĐ):</label>
-            <input type="text" id="input-tien-mat" value="0">
-        </div>
-        <div class="form-group">
-            <label>Ngân hàng (VNĐ):</label>
-            <input type="text" id="input-ngan-hang" value="0">
-        </div>
-        
-        <h3 style="text-align: center; font-size: 16px; margin-top: 20px; border-bottom: 1px dashed #ccc; padding-bottom: 5px;">Thu Nhập Dự Kiến</h3>
-        <div class="form-group">
-            <label>Tiền mặt (VNĐ):</label>
-            <input type="text" id="input-thu-nhap-tm" value="0">
-        </div>
-        <div class="form-group">
-            <label>Ngân hàng (VNĐ):</label>
-            <input type="text" id="input-thu-nhap-nh" value="0">
-        </div>
-
-        <div class="form-group" style="border-top: 1px solid #000; padding-top: 15px; margin-top: 25px;">
-            <label>Tổng quỹ chi tiêu tuần này:</label>
-            <span id="hien-thi-tong-ban-giao" class="total-display">0 đ</span>
-        </div>
-
-        <div style="margin-top: 30px; border-top: 2px solid #000; padding-top: 20px;">
-            <h3 style="text-align: center; text-transform: uppercase; margin-top: 0;">Dự kiến chi của tuần</h3>
-            <table>
-                <thead>
-                    <tr><th>Ăn sáng</th><th>Ăn trưa</th><th>Ăn tối</th><th>Di chuyển</th><th>Tiết kiệm</th><th>Khác</th></tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td id="dudinh-ansang">0 đ</td>
-                        <td id="dudinh-antrua">0 đ</td>
-                        <td id="dudinh-antoi">0 đ</td>
-                        <td id="dudinh-dichuyen">0 đ</td>
-                        <td id="dudinh-tietkiem">0 đ</td>
-                        <td id="dudinh-khac">0 đ</td>
-                    </tr>
-                </tbody>
-            </table>
-            <div class="total-display" style="text-align: right; margin-top: 10px;">
-                Tổng chi dự kiến tuần: <span id="dudinh-tong" style="color: #d32f2f;">0 đ</span>
-            </div>
-        </div>
-    </div>
-
-    <div id="module-thoi-gian" class="module">
-        <h2 class="module-title">Thông Tin Thời Pháp</h2>
-        <div class="form-group">
-            <label>Từ ngày (Bắt đầu tuần):</label>
-            <div class="date-wrapper">
-                <span class="date-display" id="display-tu-ngay"></span>
-                <input type="date" id="input-tu-ngay">
-            </div>
-        </div>
-        <div class="form-group">
-            <label>Đến ngày (Chúa nhật):</label>
-            <input type="text" id="input-den-ngay" readonly>
-        </div>
-        <div class="form-group">
-            <label>Tuần:</label>
-            <input type="text" id="input-tuan" readonly>
-        </div>
-        <div class="form-group">
-            <label>Tháng/Năm:</label>
-            <input type="text" id="input-thang-nam" readonly style="width: 250px;">
-        </div>
-    </div>
-
-    <div id="module-chi-tieu-tuan" class="module">
-        <h2 class="module-title">Nội Dung Chi Tuần</h2>
-        <div id="tuan-container"></div>
-    </div>
-
-    <div id="module-site-2" class="module">
-        <h2 class="module-title">Bảng Hệ Số Nộp Quỹ</h2>
-        <div style="margin-bottom: 15px; text-align: right;">
-            <button class="btn-sample" style="margin-left: 0;" onclick="openFundManager()">Quản lý quỹ</button>
-        </div>
-        <table class="modal-table">
-            <thead>
-                <tr>
-                    <th style="width: 5%;">STT</th>
-                    <th style="width: 8%;">Năm</th>
-                    <th style="width: 8%;">Tuần</th>
-                    <th style="width: 25%;">Tên Quỹ</th>
-                    <th style="width: 25%;">Đối tượng chi</th>
-                    <th style="width: 12%;">Hệ số nộp</th>
-                    <th style="width: 17%;">Thứ sẽ nộp</th>
-                </tr>
-            </thead>
-            <tbody id="fund-table-body">
-            </tbody>
-        </table>
-        
-        <div class="fund-summary-box">
-            <div class="fund-summary-item">
-                <span>Tổng tiền nộp quỹ tuần này:</span>
-                <span id="display-tong-tien-quy" style="color: #d32f2f;">0 đ</span>
-            </div>
-            <div class="fund-summary-item">
-                <span>Tỷ lệ so với hạn mức (1.000.000 đ):</span>
-                <span id="display-phan-tram-quy">0%</span>
-            </div>
-        </div>
-
-        <p style="font-style: italic; color: #666; font-size: 14px; text-align: center; margin-top: 15px;">* Lưu ý: Mỗi 1 hệ số tương ứng 100.000đ. Khi nhập Hệ số và chọn Thứ, dữ liệu sẽ tự động cập nhật vào mục "Khác".</p>
-    </div>
-
-    <div id="module-ghi-chu" class="module">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; margin-bottom: 20px; padding-bottom: 10px;">
-            <h2 class="module-title" style="border:none; margin:0; padding:0;">Ghi Chú</h2>
-            <button class="btn-sample" style="margin:0;" onclick="toggleNoteEdit()">Thay đổi nội dung</button>
-        </div>
-
-        <div id="note-edit-area" class="note-edit-area" style="display: none;">
-            <div style="margin-bottom: 10px; font-weight: bold;">Quyết định bù đắp chi phí:</div>
-            <div>
-                <label><input type="radio" name="note-budap" value="không" onchange="renderNoteDisplay()"> Không</label>
-                <label><input type="radio" name="note-budap" value="cho phép" onchange="renderNoteDisplay()"> Cho phép</label>
-            </div>
-
-            <div style="margin-bottom: 10px; font-weight: bold; margin-top: 15px; border-top: 1px dashed #ccc; padding-top: 10px;">Tùy chọn xử lý tiền dư:</div>
-            <div>
-                <label><input type="radio" name="note-submit" value="khong_nop" onchange="renderNoteDisplay()"> Không nộp</label>
-                <label><input type="radio" name="note-submit" value="nop" onchange="renderNoteDisplay()"> Nộp</label>
-            </div>
-            
-            <div id="note-nop-options" style="margin-top: 15px; display: none;">
-                <div style="margin-bottom: 10px;">
-                    <span style="font-weight: bold; margin-right:10px;">Tích lũy đến:</span>
-                    <label><input type="radio" name="note-amount" value="500,000đ" onchange="renderNoteDisplay()"> 500,000đ</label>
-                    <label><input type="radio" name="note-amount" value="750,000đ" onchange="renderNoteDisplay()"> 750,000đ</label>
-                    <label><input type="radio" name="note-amount" value="1,000,000đ" onchange="renderNoteDisplay()"> 1,000,000đ</label>
-                    <label><input type="radio" name="note-amount" value="custom" onchange="renderNoteDisplay()"> Khác: <input type="text" id="note-custom-amount" class="note-input" placeholder="Nhập số tiền..." oninput="dinhDangDauPhay(this); renderNoteDisplay()" style="width: 100px; padding: 2px; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;"></label>
-                </div>
-                <div>
-                    <span style="font-weight: bold; margin-right:10px;">Nơi nộp:</span>
-                    <label><input type="radio" name="note-dest" value="stk" onchange="renderNoteDisplay()"> STK</label>
-                    <input type="text" id="note-stk-input" class="note-input" placeholder="Nhập tên/số STK..." oninput="renderNoteDisplay()" style="width: 150px; display:none; padding: 3px; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;">
-                    
-                    <label><input type="radio" name="note-dest" value="quy" onchange="renderNoteDisplay()"> Quỹ</label>
-                    <select id="note-quy-select" onchange="renderNoteDisplay()" style="display:none; padding: 3px; font-family: inherit; border: none; border-bottom: 1px dashed #000; background: transparent; outline: none;">
-                        <option value="">-- Chọn Quỹ --</option>
-                    </select>
-                </div>
-            </div>
-
-            <div style="margin-bottom: 10px; font-weight: bold; margin-top: 15px; border-top: 1px dashed #ccc; padding-top: 10px;">Phần trăm được phép chi (0-100):</div>
-            <div>
-                Từ <input type="text" id="note-pct-min" class="note-input" value="85" style="width: 40px; text-align: center; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;" oninput="validatePercent(this); renderNoteDisplay()"> 
-                đến <input type="text" id="note-pct-max" class="note-input" value="100" style="width: 40px; text-align: center; border: none; border-bottom: 1px dashed #000; background: transparent; font-family: inherit; font-size: inherit;" oninput="validatePercent(this); renderNoteDisplay()">
-            </div>
-        </div>
-
-        <div style="line-height: 1.8; text-align: justify; font-size: 16px;">
-            <p class="note-paragraph">* Kế hoạch chi tiêu tuần <strong id="note-tuan-2"></strong> được thiết kế và xây dựng bởi bộ phận Kế hoạch và Tài chánh trực thuộc TTQLDT.<br>
-            Đã trình lên Giám đốc TTQLDT kiểm tra và phê duyệt vào ngày <strong id="note-ngay-duyet"></strong>.<br>
-            Mọi vấn đề cần được giải đáp liên hệ trực tiếp tại văn phòng Kế hoạch và Tài chánh.</p>
-            
-            <p class="note-paragraph">* Trên đây là bản kế hoạch chi tiêu cho tuần <strong id="note-tuan"></strong>, có hiệu lực từ 00h00 ngày <strong id="note-tu-ngay"></strong>, hạn sử dụng tới 23h59 ngày <strong id="note-den-ngay"></strong> sẽ hết hiệu lực và được thay bằng bản kế hoạch cho tuần tiếp theo.<br>
-            Khuyến khích chấp hành chi theo đúng bản kế hoạch này.</p>
-
-            <p class="note-paragraph" id="note-display-budap">* Nội các quyết định ☐ không ☐ cho phép sử dụng nguồn tiền dư từ tuần trước để bù đắp chi phí cho tuần này.</p>
-
-            <p class="note-paragraph">* Cuối mỗi ngày phải tổng kết lại số tiền đã sử dụng vào phần mềm MISA Sổ Thu Chi để đối chiếu với kế hoạch chi tiêu và cuối mỗi tuần phải nhập tiền tồn vào Phần mềm kiểm toán và xuất ra Phiếu kiểm toán và Phiếu yêu cầu cấp chi phí cho tuần tiếp theo.</p>
-
-            <p class="note-paragraph" id="note-display-p3" style="font-weight: bold; color: #2c3e50;">* Vui lòng bấm "Thay đổi nội dung" để cấu hình phần xử lý tiền dư.</p>
-
-            <p class="note-paragraph">* Một số khuyến nghị cho tuần <strong id="note-tuan-3"></strong>:<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;+ Phần trăm được phép chi có thể lấy đến 2 chữ số thập phân sau dấu phẩy.<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;+ Phần trăm được phép chi: <span id="note-display-pct" style="font-weight:bold;">85 đến 100</span></p>
-        </div>
-    </div>
-
-    <div id="module-in-an" class="module">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; margin-bottom: 20px; padding-bottom: 10px;">
-            <h2 class="module-title" style="border:none; margin:0; padding:0;">In Kế Hoạch & Lịch Sử</h2>
-        </div>
-        <div class="form-group" style="max-width: 600px;">
-            <label>Chọn tuần in (Ngày bắt đầu):</label>
-            <div class="date-wrapper" style="width: 250px;">
-                <span class="date-display" id="display-in-ngay"></span>
-                <input type="date" id="input-in-ngay" onchange="updateInNgayDisplay()">
-            </div>
-        </div>
-        <button class="btn-save" style="margin-top: 5px; margin-bottom: 20px; background-color: #3498db;" onclick="executePrint()">TẠO BẢN IN</button>
-
-        <h3 style="margin-top: 30px; font-size: 18px; border-bottom: 1px solid #ccc; padding-bottom: 5px;">Lịch Sử In Kế Hoạch</h3>
-        <table class="modal-table">
-            <thead>
-                <tr>
-                    <th style="width: 5%;">STT</th>
-                    <th style="width: 20%;">Thời Gian In</th>
-                    <th style="width: 10%;">Tuần In</th>
-                    <th style="width: 20%;">MSLT</th>
-                    <th style="width: 20%;">Mã Đối Soát</th>
-                    <th style="width: 10%;">Hủy</th>
-                    <th style="width: 15%;">Hành Động</th>
-                </tr>
-            </thead>
-            <tbody id="print-history-tbody">
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div style="text-align: center; margin-top: 10px; padding: 20px; color: #333; width: 100%;">
-    <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
-        <img src="https://lh3.googleusercontent.com/d/17dh-SYcmGxXsFiFOvZihF8PgsM3vHEEV" alt="[LOGO]" style="height: 80px; display: inline-block;"> 
-        <span style="font-size: 16px; font-weight: bold; color: #1a1a1a;">Copyright © 2026 Thiên Trường Software. All rights reserved.</span>
-    </div>
-    <div style="max-width: 650px; margin: 15px auto 0; border-top: 1px solid #ccc; padding-top: 10px; font-size: 13px; color: #444; line-height: 1.6;">
-        Established March 22, 2026 | Saigon, Vietnam | https://lehonganthien61633-lgtm.github.io/kiemtoan/<br>
-        <span style="font-style: italic;">Bản quyền thuộc về Thiên Trường Software</span>
-    </div>
-</div>
-<div id="modal-expense" class="modal">
-    <div class="modal-content">
-        <span class="close" onclick="closeExpenseModal()">&times;</span>
-        <h2 class="module-title" id="expense-modal-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Điều chỉnh chi phí</h2>
-        <table class="modal-table">
-            <thead>
-                <tr>
-                    <th style="width: 5%;">STT</th>
-                    <th style="width: 5%;">Mẫu</th>
-                    <th style="width: 25%;">Nội dung chi</th>
-                    <th style="width: 20%;">Đối tượng chi</th>
-                    <th style="width: 15%;">Giá tiền (VNĐ)</th>
-                    <th style="width: 10%;">SL</th>
-                    <th style="width: 15%;">Thành tiền</th>
-                    <th style="width: 5%;">Xóa</th>
-                </tr>
-            </thead>
-            <tbody id="modal-expense-tbody">
-            </tbody>
-        </table>
-        <button type="button" class="btn-add-row" onclick="addModalRow()">+ Thêm dòng</button>
-        <button type="button" class="btn-sample" onclick="targetRowForSample=null; openSampleModal()">Chỉnh sửa mẫu gốc</button>
-        <button id="btn-save-expense" class="btn-save">Hoàn thành</button>
-    </div>
-</div>
-
-<div id="modal-select-sample" class="modal" style="z-index: 35;">
-    <div class="modal-content">
-        <span class="close" onclick="closeSampleSelectModal()">&times;</span>
-        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Chọn Chi Tiêu Mẫu</h2>
-        <table class="modal-table">
-            <thead>
-                <tr>
-                    <th style="width: 5%;">STT</th>
-                    <th style="width: 30%;">Nội dung chi</th>
-                    <th style="width: 30%;">Đối tượng chi</th>
-                    <th style="width: 20%;">Giá tiền (VNĐ)</th>
-                    <th style="width: 15%;">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody id="modal-select-sample-tbody">
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div id="modal-sample" class="modal" style="z-index: 40;">
-    <div class="modal-content">
-        <span class="close" onclick="closeSampleModal()">&times;</span>
-        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Quản Lý Chi Tiêu Mẫu</h2>
-        <table class="modal-table">
-            <thead>
-                <tr>
-                    <th style="width: 5%;">STT</th>
-                    <th style="width: 35%;">Nội dung chi</th>
-                    <th style="width: 30%;">Đối tượng chi</th>
-                    <th style="width: 15%;">Giá tiền (VNĐ)</th>
-                    <th style="width: 10%;">Cấu hình</th>
-                    <th style="width: 5%;">Xóa</th>
-                </tr>
-            </thead>
-            <tbody id="modal-sample-tbody">
-            </tbody>
-        </table>
-        <button type="button" class="btn-add-row" onclick="addSampleRow()">+ Thêm mẫu</button>
-        <button type="button" class="btn-save" onclick="saveAndCloseSampleModal()">Lưu & Đóng</button>
-    </div>
-</div>
-
-<div id="modal-sample-config" class="modal" style="z-index: 50;">
-    <div class="modal-content" style="max-width: 400px; padding: 20px;">
-        <span class="close" onclick="closeSampleConfig()">&times;</span>
-        <h2 class="module-title" style="border-bottom:none; margin-bottom:15px; font-size:1.3em;">Danh mục áp dụng</h2>
-        <div id="config-toggles-container" style="margin-bottom: 20px;">
-            </div>
-        <button type="button" class="btn-save" onclick="saveSampleConfig()">Xác nhận</button>
-    </div>
-</div>
-
-<div id="modal-fund-manager" class="modal" style="z-index: 45;">
-    <div class="modal-content">
-        <span class="close" onclick="closeFundManager()">&times;</span>
-        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Quản Lý Quỹ</h2>
-        <table class="modal-table">
-            <thead>
-                <tr>
-                    <th style="width: 5%;">STT</th>
-                    <th style="width: 35%;">Tên Quỹ</th>
-                    <th style="width: 35%;">Đối tượng chi</th>
-                    <th style="width: 15%;">Ngày nộp</th>
-                    <th style="width: 10%;">Xóa</th>
-                </tr>
-            </thead>
-            <tbody id="modal-fund-manager-tbody">
-            </tbody>
-        </table>
-        <button type="button" class="btn-add-row" onclick="addFundManagerRow()">+ Thêm quỹ</button>
-        <button type="button" class="btn-save" onclick="saveFundManager()">Hoàn thành</button>
-    </div>
-</div>
-
-<div id="modal-cancel-print" class="modal" style="z-index: 60;">
-    <div class="modal-content" style="max-width:400px;">
-        <span class="close" onclick="document.getElementById('modal-cancel-print').style.display='none'">&times;</span>
-        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Xác nhận hủy bản in</h2>
-        <div class="form-group" style="display:block;">
-            <label style="display:block; margin-bottom: 5px;">Ngày hủy:</label>
-            <input type="date" id="cancel-date" style="width:100%;">
-        </div>
-        <div class="form-group" style="display:block;">
-            <label style="display:block; margin-bottom: 5px;">Lý do hủy:</label>
-            <input type="text" id="cancel-reason" placeholder="Nhập lý do..." style="width:100%;">
-        </div>
-        <input type="hidden" id="cancel-hist-index">
-        <button type="button" class="btn-save" style="background-color:#e74c3c;" onclick="confirmCancelPrint()">Xác nhận hủy</button>
-    </div>
-</div>
-
-<script>
-    // URL FIREBASE 
-    const DB_URL = "https://kehoachthuchi-b923b-default-rtdb.asia-southeast1.firebasedatabase.app/appData.json";
-
-    const daysArr = ['thu-2', 'thu-3', 'thu-4', 'thu-5', 'thu-6', 'thu-7', 'chua-nhat'];
-    const daysName = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chúa nhật'];
-    const catsArr = ['ansang', 'antrua', 'antoi', 'dichuyen', 'tietkiem', 'khac'];
-    const catsName = ['Ăn sáng', 'Ăn trưa', 'Ăn tối', 'Di chuyển', 'Tiết kiệm', 'Khác'];
-    
-    let allWeeksData = {};
-    let currentWeekKey = '';
-    let expenseData = {};
-    let sampleExpenses = []; 
-    let printHistory = []; 
-    let currentDay = '';
-    let currentCat = '';
-    let targetRowForSample = null;
-    let currentSampleConfigRow = null;
 
     // HÀM ĐẢM BẢO CẤU TRÚC DỮ LIỆU ĐẦY ĐỦ
     function ensureExpenseDataStructure() {
@@ -1144,68 +1154,10 @@
         input.value = val;
     }
 
-    /* ================= FIREBASE LOGIC ================= */
-    let saveTimeout;
-    
     function setStatus(msg, color) {
         const st = document.getElementById('save-status');
         st.textContent = msg;
         st.style.color = color;
-    }
-
-    async function loadFromFirebase() {
-        try {
-            let res = await fetch(DB_URL);
-            if (res.ok) {
-                let data = await res.json();
-                if (data) {
-                    if (data.allWeeksData) allWeeksData = data.allWeeksData;
-                    if (data.sampleExpenses) sampleExpenses = data.sampleExpenses;
-                    if (data.printHistory) printHistory = data.printHistory;
-                   if (data.banGiao) {
-                        document.getElementById('input-tien-mat').value = data.banGiao.tienMat || 0;
-                        document.getElementById('input-ngan-hang').value = data.banGiao.nganHang || 0;
-                        document.getElementById('input-thu-nhap-tm').value = data.banGiao.thuNhapTM || 0;
-                        document.getElementById('input-thu-nhap-nh').value = data.banGiao.thuNhapNH || 0;
-                        tinhTongBanGiao();
-                    }
-                }
-                setStatus("(Dữ liệu đã đồng bộ)", "#2ecc71");
-            } else {
-                setStatus("(Tải dữ liệu thất bại)", "#e74c3c");
-            }
-        } catch(e) { 
-            console.error("Firebase load error", e); 
-            setStatus("(Lỗi kết nối)", "#e74c3c");
-        }
-    }
-
-    async function saveToFirebase() {
-        setStatus("(Đang lưu...)", "#f39c12");
-        saveCurrentWeekLocally(); 
-        let payload = {
-            allWeeksData: allWeeksData,
-            sampleExpenses: sampleExpenses,
-            printHistory: printHistory,
-            banGiao: {
-                tienMat: document.getElementById('input-tien-mat').value,
-                nganHang: document.getElementById('input-ngan-hang').value,
-                thuNhapTM: document.getElementById('input-thu-nhap-tm').value,
-                thuNhapNH: document.getElementById('input-thu-nhap-nh').value
-            }
-        };
-        try {
-            let res = await fetch(DB_URL, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (res.ok) setStatus("(Đã lưu)", "#2ecc71");
-            else setStatus("(Lưu thất bại)", "#e74c3c");
-        } catch(e) { 
-            console.error("Firebase save error", e); 
-            setStatus("(Lỗi lưu dữ liệu)", "#e74c3c");
-        }
     }
 
     function scheduleSave() {
@@ -1213,7 +1165,6 @@
         clearTimeout(saveTimeout);
         saveTimeout = setTimeout(saveToFirebase, 1500);
     }
-    /* =================================================== */
 
     // HÀM CẬP NHẬT DỰ KIẾN CHI CỦA TUẦN
     function updateWeeklySummary() {
@@ -1224,7 +1175,6 @@
         
         daysArr.forEach(d => {
             catsArr.forEach(c => {
-                // Đảm bảo ép đúng kiểu số học, loại bỏ hoàn toàn việc nối chuỗi String
                 let catTotal = expenseData[d][c].reduce((s, item) => s + (Number(item.total) || 0), 0);
                 sums[c] += catTotal;
                 total += catTotal;
@@ -2593,9 +2543,9 @@
             <div style="display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 15px;">
                 <div style="flex: 1;">
                     <span style="font-weight:bold;">Bàn giao tuần trước:</span><br>
-                    &nbsp;&nbsp;&nbsp;&nbsp;+ Số dư: <span style="display:inline-block; width:100px; text-align:right; font-weight:bold;">${tongSoDu}</span><br>
-                    &nbsp;&nbsp;&nbsp;&nbsp;+ Thu nhập dự kiến: <span style="display:inline-block; width:100px; text-align:right; font-weight:bold;">${tongThuNhap}</span><br>
-                    &nbsp;&nbsp;&nbsp;&nbsp;+ Tổng quỹ: <span style="display:inline-block; width:100px; text-align:right; font-weight:bold; color:#d32f2f;">${tongQuy}</span>
+                        + Số dư: <span style="display:inline-block; width:100px; text-align:right; font-weight:bold;">${tongSoDu}</span><br>
+                        + Thu nhập dự kiến: <span style="display:inline-block; width:100px; text-align:right; font-weight:bold;">${tongThuNhap}</span><br>
+                        + Tổng quỹ: <span style="display:inline-block; width:100px; text-align:right; font-weight:bold; color:#d32f2f;">${tongQuy}</span>
                 </div>
                 <div style="flex: 1; text-align: right; line-height: 1.5;">
                     <span style="font-weight:bold;">Tuần: ${tuan}</span><br>
@@ -2625,8 +2575,8 @@
                 <p style="margin-bottom: 10px;">${nopNoteText}</p>
 
                 <p style="margin-bottom: 10px;">* Một số khuyến nghị cho tuần <strong>${tuan}</strong>:<br>
-                &nbsp;&nbsp;&nbsp;&nbsp;+ Phần trăm được phép chi có thể lấy đến 2 chữ số thập phân sau dấu phẩy.<br>
-                &nbsp;&nbsp;&nbsp;&nbsp;+ Phần trăm được phép chi: <strong>${ns.pctMin || 85} đến ${ns.pctMax || 100}</strong></p>
+                    + Phần trăm được phép chi có thể lấy đến 2 chữ số thập phân sau dấu phẩy.<br>
+                    + Phần trăm được phép chi: <strong>${ns.pctMin || 85} đến ${ns.pctMax || 100}</strong></p>
             </div>
 
             <div style="margin-top: 15px;">
@@ -2653,8 +2603,8 @@
                 <tr>
                     <td style="border:none; text-align:left; width: 50%; vertical-align:top;">
                         <span style="font-weight:bold;">- Nơi lưu:</span><br>
-                        &nbsp;&nbsp;&nbsp;&nbsp;+ Phòng hồ sơ<br>
-                        &nbsp;&nbsp;&nbsp;&nbsp;+ VT
+                            + Phòng hồ sơ<br>
+                            + VT
                     </td>
                     <td style="border:none; text-align:center; width: 50%; vertical-align:top;">
                         Saigon, ngày ${now.getDate()} tháng ${now.getMonth()+1} năm ${now.getFullYear()}<br>
