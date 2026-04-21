@@ -475,57 +475,55 @@
 
             @page { size: A4; margin: 10mm 10mm; }
         }
-        /* === CSS HỆ THỐNG AUTH === */
+        /* === CSS HỆ THỐNG AUTH (LUXURY MODERN THEME) === */
         .auth-wrapper {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: url('https://images.unsplash.com/photo-1556761175-5973dc0f32b7?q=80&w=2000&auto=format&fit=crop') center/cover;
+            background: url('https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=2000&auto=format&fit=crop') center/cover;
             display: flex; justify-content: center; align-items: center; z-index: 100000;
+            font-family: 'Roboto', sans-serif;
         }
         .auth-overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-            background: linear-gradient(135deg, rgba(15, 15, 15, 0.85) 0%, rgba(0, 0, 0, 0.6) 100%); 
-            backdrop-filter: blur(8px);
+            background: linear-gradient(135deg, rgba(20, 30, 48, 0.9) 0%, rgba(36, 59, 85, 0.8) 100%); 
+            backdrop-filter: blur(10px);
         }
         .auth-box {
             background: rgba(255, 255, 255, 0.95); 
-            backdrop-filter: blur(20px);
-            padding: 45px 50px; 
-            border-radius: 16px; 
-            width: 90%; max-width: 440px; 
+            backdrop-filter: blur(25px);
+            padding: 50px 40px; 
+            border-radius: 20px; 
+            width: 90%; max-width: 400px; 
             position: relative; z-index: 2; 
-            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.6);
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            font-family: Arial, sans-serif;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            animation: authSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }
+        @keyframes authSlideUp { 
+            from { opacity: 0; transform: translateY(40px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        .auth-logo { text-align: center; margin-bottom: 10px; }
+        .auth-logo img { width: 70px; height: 70px; border-radius: 50%; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
         .auth-title { 
-            text-align: center; font-size: 26px; font-weight: 900; margin-bottom: 5px; 
-            text-transform: uppercase; letter-spacing: 1px;
-            background: linear-gradient(45deg, #1a1a1a, #b8860b);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-align: center; font-size: 28px; font-weight: 900; margin-bottom: 5px; 
+            letter-spacing: -0.5px; color: #1e293b;
         }
-        .auth-subtitle {
-            text-align: center; font-size: 11px; color: #888; font-weight: bold; margin-bottom: 30px; letter-spacing: 2px; text-transform: uppercase;
-        }
-        .auth-box .form-group { margin-bottom: 20px; display: block; max-width: 100%; }
-        .auth-box .form-group label {
-            font-size: 13px; color: #555; font-weight: bold; letter-spacing: 0.5px; display: block; margin-bottom: 8px; text-align: left;
-        }
+        .auth-subtitle { text-align: center; font-size: 13px; color: #64748b; font-weight: 400; margin-bottom: 35px; }
+        .auth-box .form-group { margin-bottom: 20px; position: relative; }
+        .auth-box .form-group label { font-size: 12px; color: #475569; font-weight: 700; letter-spacing: 0.5px; display: block; margin-bottom: 8px; text-transform: uppercase; }
         .auth-box input {
-            border: 1px solid #ddd; padding: 14px 16px; border-radius: 8px; background: #fcfcfc; transition: all 0.3s ease; width: 100%; box-sizing: border-box; text-align: left;
+            border: 2px solid #e2e8f0; padding: 15px 18px; border-radius: 12px; background: #f8fafc; 
+            transition: all 0.3s ease; width: 100%; box-sizing: border-box; font-size: 15px; color: #1e293b; font-weight: 500;
         }
-        .auth-box input:focus {
-            border-color: #b8860b; background: #fff; box-shadow: 0 0 0 4px rgba(184, 134, 11, 0.1); outline: none;
-        }
+        .auth-box input:focus { border-color: #3b82f6; background: #fff; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15); outline: none; }
         .auth-box .btn-main {
-            background: linear-gradient(135deg, #1a1a1a, #333); color: #b8860b;
-            border: none; border-radius: 8px; padding: 16px; font-size: 15px; font-weight: bold; letter-spacing: 1px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease; text-transform: uppercase; width: 100%; cursor: pointer; display: block;
+            background: linear-gradient(to right, #2563eb, #1d4ed8); color: #ffffff;
+            border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 700; letter-spacing: 0.5px;
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3); transition: all 0.3s ease; width: 100%; cursor: pointer; margin-top: 10px;
         }
-        .auth-box .btn-main:hover {
-            transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); background: linear-gradient(135deg, #000, #1a1a1a);
-        }
-        .auth-switch { text-align: center; margin-top: 25px; font-size: 13px; cursor: pointer; color: #666; transition: color 0.3s ease; display: block; }
-        .auth-switch:hover { color: #b8860b; }
+        .auth-box .btn-main:hover { transform: translateY(-3px); box-shadow: 0 15px 25px rgba(37, 99, 235, 0.4); filter: brightness(1.1); }
+        .auth-switch { text-align: center; margin-top: 25px; font-size: 14px; cursor: pointer; color: #64748b; transition: color 0.3s ease; font-weight: 500;}
+        .auth-switch:hover { color: #2563eb; }
     </style>
 </head>
 <body>
@@ -533,8 +531,12 @@
     <div class="auth-overlay"></div>
     
     <div class="auth-box" id="login-box">
-        <div class="auth-title">HỆ THỐNG QUẢN LÝ</div>
-        <div class="auth-subtitle">BỘ PHẬN KẾ HOẠCH CHI TIÊU</div>
+        <div class="auth-logo">
+            <img src="https://cdn-icons-png.flaticon.com/512/2933/2933116.png" style="background:#fff; padding:5px;">
+        </div>
+        <div class="auth-title">KẾ HOẠCH</div>
+        <div class="auth-subtitle">QUẢN TRỊ DÒNG TIỀN NÂNG CAO</div>
+        
         <div class="form-group">
             <label>SỐ ĐIỆN THOẠI</label>
             <input type="tel" id="login-phone" placeholder="Nhập số điện thoại...">
@@ -543,47 +545,86 @@
             <label>MẬT KHẨU</label>
             <input type="password" id="login-pass" placeholder="Nhập mật khẩu..." onkeydown="if(event.key === 'Enter') handleLogin()">
         </div>
-        <button class="btn-main" onclick="handleLogin()">ĐĂNG NHẬP HỆ THỐNG</button>
+        
+        <div style="display:flex; justify-content:flex-end; margin-top:-5px; margin-bottom:25px;">
+            <span style="color:#64748b; font-size:13px; font-weight:600; cursor:pointer; transition:0.3s;" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#64748b'" onclick="switchAuth('forgot')">Quên mật khẩu?</span>
+        </div>
+        <button class="btn-main" onclick="handleLogin()">ĐĂNG NHẬP NGAY</button>
         <div class="auth-switch" onclick="switchAuth('register')">Chưa có tài khoản? Tạo mới ngay</div>
     </div>
 
     <div class="auth-box" id="register-box" style="display:none;">
-        <div class="auth-title">TẠO TÀI KHOẢN</div>
-        <div class="auth-subtitle">Đăng ký thành viên mới</div>
+        <div class="auth-title">ĐĂNG KÝ</div>
+        <div class="auth-subtitle">TRỞ THÀNH THÀNH VIÊN HỆ THỐNG</div>
         <div class="form-group">
             <label>HỌ VÀ TÊN</label>
-            <input type="text" id="reg-name" placeholder="Nhập họ và tên..." oninput="this.value = this.value.toUpperCase()">
+            <input type="text" id="reg-name" placeholder="VD: NGUYEN VAN A" oninput="this.value = this.value.toUpperCase()">
         </div>
         <div class="form-group">
             <label>SỐ ĐIỆN THOẠI</label>
-            <input type="tel" id="reg-phone" placeholder="Nhập số điện thoại...">
+            <input type="tel" id="reg-phone" placeholder="Sẽ dùng để đăng nhập...">
+        </div>
+        <div class="form-group">
+            <label>SỐ CCCD / MÃ ĐỊNH DANH</label>
+            <input type="text" id="reg-cccd" placeholder="Nhập đủ 12 số (Dùng khi quên mật khẩu)" maxlength="12" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
         </div>
         <div class="form-group">
             <label>MẬT KHẨU</label>
-            <input type="password" id="reg-pass" placeholder="Tạo mật khẩu...">
+            <input type="password" id="reg-pass" placeholder="Tạo mật khẩu an toàn...">
         </div>
-        <button class="btn-main" style="background: linear-gradient(135deg, #b8860b, #8b6508); color: white;" onclick="handleRegister()">ĐĂNG KÝ NGAY</button>
+        <button class="btn-main" style="background: linear-gradient(to right, #0ea5e9, #0284c7);" onclick="handleRegister()">TẠO TÀI KHOẢN MỚI</button>
         <div class="auth-switch" onclick="switchAuth('login')">← Đã có tài khoản? Đăng nhập</div>
+    </div>
+
+    <div class="auth-box" id="forgot-box" style="display:none;">
+        <div class="auth-title">KHÔI PHỤC</div>
+        <div class="auth-subtitle">CẤP LẠI MẬT KHẨU TỰ ĐỘNG</div>
+        <p style="font-size:13px; text-align:center; margin-bottom:20px; color:#475569; line-height: 1.6;">Hệ thống sẽ đối chiếu CCCD và tự động cấp mật khẩu mới ngay lập tức.</p>
+        <div class="form-group">
+            <label>SỐ ĐIỆN THOẠI</label>
+            <input type="tel" id="forgot-phone" placeholder="Nhập số điện thoại...">
+        </div>
+        <div class="form-group">
+            <label>SỐ CCCD ĐÃ ĐĂNG KÝ</label>
+            <input type="text" id="forgot-cccd" placeholder="Nhập 12 số CCCD..." maxlength="12">
+        </div>
+        <button class="btn-main" style="background: linear-gradient(to right, #f43f5e, #e11d48);" onclick="handleForgotPassword()">XÁC MINH & CẤP MẬT KHẨU MỚI</button>
+        <div class="auth-switch" onclick="switchAuth('login')">← Hủy và quay lại</div>
     </div>
 </div>
     <div id="main-app" style="display: none; width: 100%;">
 <div class="navbar">
-    <div class="dropdown">
-        <button class="menu-btn" onclick="toggleMenu()">&#9776;</button>
-        <div id="myDropdown" class="dropdown-content">
-            <a onclick="switchModule('module-ban-giao')">Bàn giao tuần trước</a>
-            <a onclick="switchModule('module-thoi-gian')">Thời gian</a>
-            <div class="dropdown-submenu">
-                <a onclick="switchModule('module-chi-tieu-tuan')">Nội dung chi tuần &raquo;</a>
-                <div class="dropdown-content-sub" id="submenu-days">
+    <div style="display: flex; align-items: center;">
+        <div class="dropdown">
+            <button class="menu-btn" onclick="toggleMenu()">☰</button>
+            <div id="myDropdown" class="dropdown-content">
+                <a onclick="switchModule('module-ban-giao')">Bàn giao tuần trước</a>
+                <a onclick="switchModule('module-thoi-gian')">Thời gian</a>
+                <div class="dropdown-submenu">
+                    <a onclick="switchModule('module-chi-tieu-tuan')">Nội dung chi tuần »</a>
+                    <div class="dropdown-content-sub" id="submenu-days"></div>
                 </div>
+                <a onclick="switchModule('module-site-2')">Bảng Hệ Số Nộp Quỹ</a>
+                <a onclick="switchModule('module-ghi-chu')">Ghi chú</a>
+                <a onclick="switchModule('module-in-an'); renderPrintHistory();"><span style="color:var(--info); font-weight:bold;">🖨️ In Kế Hoạch</span></a>
+                <a id="nav-admin" onclick="switchModule('module-admin'); renderAdminPanel();" style="display:none; color:#e74c3c; border-top: 1px solid #ccc; font-weight: bold;">🛡️ Quản Trị Hệ Thống</a>
+                <a onclick="openChangePassModal()" style="color:#0056b3; border-top: 1px dashed #ccc; font-weight: bold;">🔑 Đổi Mật Khẩu</a>
+                <a onclick="handleLogout()" style="color:#e74c3c; border-top: 1px solid #ccc; font-weight: bold;">🚪 Đăng Xuất</a>
             </div>
-            <a onclick="switchModule('module-site-2')">Bảng Hệ Số Nộp Quỹ</a>
-            <a onclick="switchModule('module-ghi-chu')">Ghi chú</a>
-            <a onclick="switchModule('module-in-an'); renderPrintHistory();"><span style="color:var(--info); font-weight:bold;">🖨️ In Kế Hoạch</span></a>
         </div>
+        <h3 style="margin: 0; font-weight: bold; font-family: 'Times New Roman', Times, serif; letter-spacing: 1px;">KẾ HOẠCH CHI TIÊU <span id="save-status">Đang tải dữ liệu...</span></h3>
     </div>
-    <h3 style="margin: 0; font-weight: bold; font-family: 'Times New Roman', Times, serif; letter-spacing: 1px;">KẾ HOẠCH CHI TIÊU <span id="save-status">Đang tải dữ liệu...</span></h3>
+    <div id="user-display-name" style="font-weight: bold; font-size: 14px; text-transform: uppercase;"></div>
+</div>
+
+<div id="modal-change-pass" class="modal" style="z-index: 99999;">
+    <div class="modal-content" style="max-width: 400px;">
+        <span class="close" onclick="document.getElementById('modal-change-pass').style.display='none'">×</span>
+        <h2 class="module-title" style="border-bottom:none; font-size:1.2em;">ĐỔI MẬT KHẨU</h2>
+        <div class="form-group"><label style="text-transform:none;">Mật khẩu hiện tại</label><input type="password" id="cp-old" placeholder="Mật khẩu cũ..." style="width:100%;"></div>
+        <div class="form-group"><label style="text-transform:none;">Mật khẩu mới</label><input type="password" id="cp-new" placeholder="Mật khẩu mới..." style="width:100%;"></div>
+        <button class="btn-save" onclick="confirmChangePass()">CẬP NHẬT MẬT KHẨU</button>
+    </div>
 </div>
 
 <div id="print-area"></div>
@@ -930,7 +971,7 @@
 <script>
     // --- MODULE AUTH JAVASCRIPT ---
     const AUTH_DB_URL = "https://kiemdem-b7042-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB.json"; 
-    let systemAuthDB = {};
+    let systemUsers = { '0839578432': { id: 'ADMIN01', name: "ADMINISTRATOR", password: "123", cccd: "000000000000" } };
     let activeUserPhone = null;
 
     async function loadAuthDB() {
@@ -938,33 +979,80 @@
             let res = await fetch(AUTH_DB_URL);
             if (res.ok) {
                 let data = await res.json();
-                if(data) systemAuthDB = data;
+                if(data && data.users) systemUsers = Object.assign(systemUsers, data.users);
             }
         } catch(e) { console.error("Lỗi tải Auth DB", e); }
     }
 
-    function saveAuthDB() {
-        fetch(AUTH_DB_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(systemAuthDB) });
+    function saveAuthDBSilent() {
+        fetch(AUTH_DB_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({users: systemUsers}) });
     }
 
     function switchAuth(type) {
         document.getElementById('login-box').style.display = type === 'login' ? 'block' : 'none';
         document.getElementById('register-box').style.display = type === 'register' ? 'block' : 'none';
+        document.getElementById('forgot-box').style.display = type === 'forgot' ? 'block' : 'none';
     }
 
     function handleRegister() {
         let name = document.getElementById('reg-name').value.trim().toUpperCase();
         let phone = document.getElementById('reg-phone').value.trim();
         let pass = document.getElementById('reg-pass').value;
+        let cccd = document.getElementById('reg-cccd').value.trim();
 
-        if (!name || !phone || !pass) { alert("Vui lòng điền đủ thông tin!"); return; }
-        if (systemAuthDB[phone]) { alert("Số điện thoại này đã được đăng ký!"); return; }
+        if (!name || !phone || !pass || !cccd) { alert("Vui lòng điền đủ thông tin!"); return; }
+        if (!/^\d{12}$/.test(cccd)) { alert("Số CCCD bắt buộc phải nhập đúng 12 chữ số!"); return; } 
+        if (systemUsers[phone]) { alert("Số điện thoại này đã được đăng ký!"); return; }
 
-        systemAuthDB[phone] = { name: name, password: pass, role: 'user' };
-        saveAuthDB();
-        alert("Đăng ký thành công! Vui lòng đăng nhập.");
+        let newId = 'UID' + Math.floor(100000 + Math.random() * 900000);
+        systemUsers[phone] = { id: newId, name: name, password: pass, cccd: cccd };
+        saveAuthDBSilent(); 
+
+        alert("Đăng ký thành công! Vui lòng đăng nhập.\n\nID Tài khoản của bạn là: " + newId);
         switchAuth('login');
         document.getElementById('login-phone').value = phone;
+    }
+
+    function handleForgotPassword() {
+        let phone = document.getElementById('forgot-phone').value.trim();
+        let cccd = document.getElementById('forgot-cccd').value.trim();
+
+        if (!phone || !cccd) { alert("Vui lòng nhập số điện thoại và CCCD!"); return; }
+        if (!systemUsers[phone]) { alert("Số điện thoại không tồn tại trong hệ thống!"); return; }
+        if (systemUsers[phone].cccd !== cccd) { alert("❌ Lỗi: Số CCCD không trùng khớp với hồ sơ!"); return; }
+
+        let randomPass = Math.random().toString(36).substring(2, 7);
+        systemUsers[phone].password = randomPass;
+        saveAuthDBSilent();
+        
+        alert(`✅ XÁC MINH THÀNH CÔNG!\nHệ thống tự động cấp mật khẩu mới cho bạn:\n\nMật khẩu mới: ${randomPass}\n\nVui lòng đăng nhập và đổi mật khẩu ngay!`);
+        switchAuth('login');
+    }
+
+    function openChangePassModal() {
+        document.getElementById('modal-change-pass').style.display = 'block';
+        document.getElementById('cp-old').value = '';
+        document.getElementById('cp-new').value = '';
+    }
+    
+    function confirmChangePass() {
+        let oldP = document.getElementById('cp-old').value;
+        let newP = document.getElementById('cp-new').value;
+        if(!oldP || !newP) return alert("Vui lòng nhập đủ thông tin!");
+        if(systemUsers[activeUserPhone].password !== oldP) return alert("Mật khẩu cũ không chính xác!");
+        systemUsers[activeUserPhone].password = newP;
+        saveAuthDBSilent();
+        alert("Đổi mật khẩu thành công!");
+        document.getElementById('modal-change-pass').style.display = 'none';
+    }
+
+    function handleLogout() {
+        if(confirm("Bạn có chắc chắn muốn đăng xuất?")) {
+            activeUserPhone = null;
+            document.getElementById('auth-screen').style.display = 'flex';
+            document.getElementById('main-app').style.display = 'none';
+            document.getElementById('login-pass').value = '';
+        }
     }
 
     function handleLogin() {
@@ -972,17 +1060,68 @@
         let pass = document.getElementById('login-pass').value;
 
         if (!phone || !pass) { alert("Vui lòng nhập đủ Số điện thoại và Mật khẩu!"); return; }
-        if (!systemAuthDB[phone]) { alert("Tài khoản không tồn tại hoặc dữ liệu đang tải!"); return; }
-        if (systemAuthDB[phone].password !== pass) { alert("Sai mật khẩu!"); return; }
+        if (!systemUsers[phone]) { alert("Tài khoản không tồn tại!"); return; }
+        if (systemUsers[phone].password !== pass) { alert("Sai mật khẩu!"); return; }
 
         activeUserPhone = phone;
-        
-        // Chuyển đổi giao diện
         document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('main-app').style.display = 'block'; 
         
-        // Khởi động ứng dụng gốc
+        let uName = systemUsers[phone].name || 'USER';
+        document.getElementById('user-display-name').innerText = `👤 ${uName} - Đang thao tác`;
+        document.getElementById('login-pass').value = '';
+
+        if (phone === '0839578432') {
+            document.getElementById('nav-admin').style.display = 'block';
+        } else {
+            document.getElementById('nav-admin').style.display = 'none';
+        }
+        
         startOriginalApp();
+    }
+
+    // ============================================ LOGIC TÍNH NĂNG ADMIN =================
+    function renderAdminPanel() {
+        let tbody = document.getElementById('admin-user-list');
+        tbody.innerHTML = '';
+        
+        for (let phone in systemUsers) {
+            let u = systemUsers[phone];
+            let isRoot = (phone === '0839578432');
+            
+            let actionHtml = isRoot 
+                ? '<span style="color:#e74c3c; font-weight:bold;">ROOT ADMIN</span>' 
+                : `<button class="btn-sample" style="background:#f39c12; padding: 4px 8px; margin:0 5px 0 0;" onclick="adminResetPass('${phone}')">Reset</button>
+                   <button class="btn-remove-row" style="padding: 4px 8px;" onclick="adminDeleteUser('${phone}')">Xóa</button>`;
+            
+            tbody.innerHTML += `
+                <tr>
+                    <td style="font-weight:bold; color:var(--info);">${phone}</td>
+                    <td>${u.name}</td>
+                    <td>${u.cccd || '---'}</td>
+                    <td>${u.password}</td>
+                    <td>${actionHtml}</td>
+                </tr>
+            `;
+        }
+    }
+
+    function adminResetPass(phone) {
+        if (confirm(`Bạn có chắc muốn cấp lại mật khẩu cho tài khoản ${phone} về mặc định là "123"?`)) {
+            systemUsers[phone].password = "123";
+            saveAuthDBSilent();
+            renderAdminPanel();
+            alert("Đã reset mật khẩu thành 123!");
+        }
+    }
+
+    function adminDeleteUser(phone) {
+        if (confirm(`CẢNH BÁO BẢO MẬT: Xóa vĩnh viễn tài khoản ${phone} khỏi hệ thống? Dữ liệu không thể khôi phục!`)) {
+            delete systemUsers[phone];
+            saveAuthDBSilent();
+            renderAdminPanel();
+            alert("Đã xóa tài khoản thành công!");
+        }
     }
 
     loadAuthDB();
