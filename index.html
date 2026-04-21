@@ -556,7 +556,13 @@
             <label>MẬT KHẨU</label>
             <input type="password" id="login-pass" placeholder="Nhập mật khẩu..." onkeydown="if(event.key === 'Enter') handleLogin()">
         </div>
-        
+        <div class="form-group" style="margin-top: 15px;">
+            <label>MÃ XÁC NHẬN (CAPTCHA)</label>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <input type="text" id="login-captcha" placeholder="Nhập mã bên cạnh..." style="flex:1;" onkeydown="if(event.key === 'Enter') handleLogin()">
+                <canvas id="captchaCanvas" width="120" height="45" onclick="generateCaptcha()" style="background:#fff; border-radius:8px; border:2px solid #e2e8f0; cursor:pointer;"></canvas>
+            </div>
+        </div>
         <div style="display:flex; justify-content:flex-end; margin-top:-5px; margin-bottom:25px;">
             <span style="color:#64748b; font-size:13px; font-weight:600; cursor:pointer; transition:0.3s;" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#64748b'" onclick="switchAuth('forgot')">Quên mật khẩu?</span>
         </div>
@@ -644,7 +650,22 @@
         <button class="btn-save" style="background: linear-gradient(to right, #0ea5e9, #0284c7); border-radius: 12px; padding: 15px;" onclick="confirmChangePass()">XÁC NHẬN ĐỔI</button>
     </div>
 </div>
-
+<div id="modal-req-cccd" class="modal" style="z-index: 99999;">
+    <div class="modal-content" style="max-width: 400px; padding: 30px;">
+        <span class="close" onclick="document.getElementById('modal-req-cccd').style.display='none'">×</span>
+        <h2 class="module-title">YÊU CẦU ĐỔI CCCD</h2>
+        <p style="font-size:13px; text-align:center; color:#e74c3c; font-style:italic;">Yêu cầu sẽ được gửi tới Admin. Quá trình xét duyệt diễn ra ẩn danh.</p>
+        <div class="form-group" style="display:block;">
+            <label style="display:block; margin-bottom:5px;">CCCD Cũ (Không thể sửa)</label>
+            <input type="text" id="req-cccd-old" readonly class="readonly-input" style="width:100%">
+        </div>
+        <div class="form-group" style="display:block;">
+            <label style="display:block; margin-bottom:5px;">CCCD Mới (12 số)</label>
+            <input type="text" id="req-cccd-new" maxlength="12" placeholder="Nhập số CCCD mới..." oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="width:100%">
+        </div>
+        <button class="btn-save" style="background-color: #3498db;" onclick="submitReqCccd()">GỬI YÊU CẦU LÊN ADMIN</button>
+    </div>
+</div>
 <div id="print-area"></div>
 
 <div class="container">
@@ -860,6 +881,10 @@
         <h2 class="module-title" style="color: #27ae60; border-bottom-color: #27ae60;">Thông Tin Tài Khoản</h2>
         <div style="max-width: 500px; margin: 0 auto; background: #f9f9f9; padding: 25px; border-radius: 8px; border: 1px solid #ddd;">
             <div class="form-group" style="display: block;">
+                <label style="display: block; margin-bottom: 8px; color: #555; text-align: left;">ID TÀI KHOẢN</label>
+                <input type="text" id="acc-id" readonly class="readonly-input" style="width: 100%; text-align: left; color: #d32f2f; font-weight: bold;">
+            </div>
+            <div class="form-group" style="display: block;">
                 <label style="display: block; margin-bottom: 8px; color: #555; text-align: left;">SỐ ĐIỆN THOẠI (TÀI KHOẢN)</label>
                 <input type="text" id="acc-phone" readonly class="readonly-input" style="width: 100%; text-align: left;">
             </div>
@@ -868,23 +893,40 @@
                 <input type="text" id="acc-name" style="width: 100%; text-align: left;" oninput="this.value = this.value.toUpperCase()">
             </div>
             <div class="form-group" style="display: block;">
-                <label style="display: block; margin-bottom: 8px; color: #555; text-align: left;">SỐ CCCD</label>
-                <input type="text" id="acc-cccd" readonly class="readonly-input" style="width: 100%; text-align: left;">
+                <label style="display: block; margin-bottom: 8px; color: #555; text-align: left;">SỐ CCCD / MÃ ĐỊNH DANH</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="acc-cccd" readonly class="readonly-input" style="width: 100%; text-align: left; flex: 2; font-weight: bold;">
+                    <button class="btn-sample" style="background:#2c3e50; color:white; margin:0; flex: 1;" onclick="openReqCccd()">YÊU CẦU ĐỔI</button>
+                </div>
+                <div style="font-size:12px; color:#888; margin-top:6px; font-style:italic;" id="acc-cccd-info">Số lần đổi: 0 | Lần cuối: --</div>
             </div>
             <button class="btn-save" style="background-color: #27ae60;" onclick="saveAccountInfo()">CẬP NHẬT THÔNG TIN</button>
         </div>
     </div>
 
     <div id="module-admin" class="module">
-        <h2 class="module-title" style="color: #e74c3c; border-bottom-color: #e74c3c;">Quản Trị Người Dùng</h2>
-        <table class="modal-table" style="margin-top: 0;">
+        <h2 class="module-title" style="color: #e74c3c; border-bottom-color: #e74c3c;">Bảng Điều Khiển Quản Trị <span id="admin-bell" style="display:none;">🔔</span></h2>
+        
+        <h3 style="color:#0056b3; margin-top:20px; border-bottom: 1px solid #ccc; padding-bottom: 5px; font-size: 16px;">YÊU CẦU THAY ĐỔI CCCD (ẨN DANH)</h3>
+        <table class="modal-table" style="margin-top: 10px; margin-bottom: 30px;">
             <thead>
-                <tr style="background-color: #f2f2f2;">
-                    <th style="width: 20%;">Số điện thoại</th>
-                    <th style="width: 25%;">Họ Tên</th>
-                    <th style="width: 20%;">CCCD</th>
-                    <th style="width: 15%;">Mật khẩu</th>
-                    <th style="width: 20%;">Hành động</th>
+                <tr style="background-color: #e9ecef;">
+                    <th>Tài khoản yêu cầu (SĐT)</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="body-admin-cccd"></tbody>
+        </table>
+
+        <h3 style="color:#e74c3c; border-bottom: 1px solid #ccc; padding-bottom: 5px; font-size: 16px;">DANH SÁCH TÀI KHOẢN</h3>
+        <table class="modal-table" style="margin-top: 10px;">
+            <thead>
+                <tr style="background-color: #e9ecef;">
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 35%;">Thông Tin Tài Khoản</th>
+                    <th style="width: 25%;">Liên Hệ & Định Danh</th>
+                    <th style="width: 35%;">Hành động</th>
                 </tr>
             </thead>
             <tbody id="admin-user-list">
@@ -1022,10 +1064,113 @@
 </div>
 </div>
 <script>
-    // --- MODULE AUTH JAVASCRIPT ---
+    // --- MODULE AUTH JAVASCRIPT (UPGRADED ENGINE) ---
     const AUTH_DB_URL = "https://kiemdem-b7042-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB.json"; 
-    let systemUsers = { '0839578432': { id: 'ADMIN01', name: "ADMINISTRATOR", password: "123", cccd: "000000000000" } };
+    let systemUsers = {};
     let activeUserPhone = null;
+    let currentCaptchaCode = "";
+    
+    let knownPendingReqs = []; 
+    let knownForgotPass = [];
+
+    // Tự động đồng bộ và cảnh báo Real-time mỗi 5 giây
+    setInterval(async () => {
+        let checkPhone = activeUserPhone;
+        if (!checkPhone) {
+            let forgotPhoneInput = document.getElementById('forgot-phone');
+            if (forgotPhoneInput) checkPhone = forgotPhoneInput.value.trim();
+        }
+        if (!checkPhone) return;
+
+        try {
+            let res = await fetch(AUTH_DB_URL);
+            let data = await res.json();
+            if (data && data.users) systemUsers = data.users;
+            else return;
+
+            if (activeUserPhone === '0839578432') {
+                systemUsers['0839578432'].lastPing = Date.now(); // Ping Admin Online
+
+                let currentReqs = []; let newReqFound = false;
+                let currentForgot = []; let newForgotFound = false;
+                
+                for (let ph in systemUsers) {
+                    if (systemUsers[ph].pendingCccd) {
+                        currentReqs.push(ph);
+                        if (!knownPendingReqs.includes(ph)) newReqFound = true;
+                    }
+                    if (systemUsers[ph].forgotPassword) {
+                        currentForgot.push(ph);
+                        if (!knownForgotPass.includes(ph)) newForgotFound = true;
+                    }
+                }
+                knownPendingReqs = currentReqs;
+                knownForgotPass = currentForgot;
+                
+                if (newReqFound || newForgotFound) {
+                    let msg = newForgotFound ? "🔔 CÓ USER BÁO QUÊN MẬT KHẨU!" : "🔔 CÓ YÊU CẦU ĐỔI CCCD MỚI!";
+                    alert(msg + "\nHệ thống tự động chuyển sang trang Quản Trị.");
+                    renderAdminPanel();
+                    switchModule('module-admin');
+                }
+                saveAuthDBSilent(); 
+            }
+            else {
+                if (systemUsers[checkPhone] && systemUsers[checkPhone].notifyReset) {
+                    systemUsers[checkPhone].notifyReset = false;
+                    saveAuthDBSilent();
+                    alert("🎉 THÔNG BÁO: Admin đã phê duyệt yêu cầu của bạn!\nMật khẩu được khôi phục về mặc định là: 123");
+                    switchAuth('login');
+                    document.getElementById('login-phone').value = checkPhone;
+                    return; 
+                }
+
+                if (!activeUserPhone) return;
+
+                if (systemUsers[activeUserPhone] && systemUsers[activeUserPhone].forceLogout) {
+                    systemUsers[activeUserPhone].forceLogout = false;
+                    saveAuthDBSilent();
+                    alert("⚠️ BẢO MẬT: Mật khẩu của bạn đã được Admin reset. Phiên đăng nhập hiện tại đã hết hạn!");
+                    handleLogoutSilent();
+                    return;
+                }
+
+                if (systemUsers[activeUserPhone] && systemUsers[activeUserPhone].notifyCccd) {
+                    systemUsers[activeUserPhone].notifyCccd = false; 
+                    saveAuthDBSilent(); 
+                    alert("🎉 THÔNG BÁO: Yêu cầu thay đổi CCCD của bạn đã được Admin duyệt thành công!");
+                    loadAccountInfo(); 
+                }
+            }
+        } catch (e) {}
+    }, 5000);
+
+    function generateCaptcha() {
+        const canvas = document.getElementById('captchaCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+        let captcha = '';
+        for (let i = 0; i < 5; i++) {
+            captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        currentCaptchaCode = captcha;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < 30; i++) {
+            ctx.fillStyle = `rgba(${Math.random()*255},${Math.random()*255},${Math.random()*255},0.3)`;
+            ctx.beginPath();
+            ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.font = 'bold 22px "Times New Roman"';
+        ctx.fillStyle = '#1e293b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.setTransform(1, Math.random()*0.2 - 0.1, Math.random()*0.2 - 0.1, 1, 0, 0); 
+        ctx.fillText(captcha, canvas.width / 2, canvas.height / 2);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); 
+    }
 
     async function loadAuthDB() {
         try {
@@ -1033,6 +1178,11 @@
             if (res.ok) {
                 let data = await res.json();
                 if(data && data.users) systemUsers = Object.assign(systemUsers, data.users);
+                
+                if (!systemUsers['0839578432']) {
+                    systemUsers['0839578432'] = { id: 'ADMIN01', name: "ADMINISTRATOR", password: "123", role: 'admin', cccd: "000000000000", forgotPassword: false };
+                    saveAuthDBSilent();
+                }
             }
         } catch(e) { console.error("Lỗi tải Auth DB", e); }
     }
@@ -1045,6 +1195,10 @@
         document.getElementById('login-box').style.display = type === 'login' ? 'block' : 'none';
         document.getElementById('register-box').style.display = type === 'register' ? 'block' : 'none';
         document.getElementById('forgot-box').style.display = type === 'forgot' ? 'block' : 'none';
+        if(type === 'login') {
+            generateCaptcha();
+            document.getElementById('login-captcha').value = '';
+        }
     }
 
     function handleRegister() {
@@ -1057,10 +1211,17 @@
         if (!/^\d{12}$/.test(cccd)) { alert("Số CCCD bắt buộc phải nhập đúng 12 chữ số!"); return; } 
         if (systemUsers[phone]) { alert("Số điện thoại này đã được đăng ký!"); return; }
 
-        let newId = 'UID' + Math.floor(100000 + Math.random() * 900000);
-        systemUsers[phone] = { id: newId, name: name, password: pass, cccd: cccd };
-        saveAuthDBSilent(); 
+        let newId; let exists = true;
+        while(exists) {
+            newId = 'UID' + Math.floor(100000 + Math.random() * 900000);
+            exists = Object.values(systemUsers).some(u => u.id === newId);
+        }
 
+        systemUsers[phone] = { 
+            id: newId, name: name, password: pass, cccd: cccd, role: 'user', 
+            forgotPassword: false, cccdChangeCount: 0, cccdLastChanged: '--', pendingCccd: null, notifyCccd: false 
+        };
+        saveAuthDBSilent(); 
         alert("Đăng ký thành công! Vui lòng đăng nhập.\n\nID Tài khoản của bạn là: " + newId);
         switchAuth('login');
         document.getElementById('login-phone').value = phone;
@@ -1071,50 +1232,54 @@
         let cccd = document.getElementById('forgot-cccd').value.trim();
 
         if (!phone || !cccd) { alert("Vui lòng nhập số điện thoại và CCCD!"); return; }
+        if (!/^\d{12}$/.test(cccd)) { alert("Số CCCD xác minh bắt buộc phải đủ 12 chữ số!"); return; }
         if (!systemUsers[phone]) { alert("Số điện thoại không tồn tại trong hệ thống!"); return; }
         if (systemUsers[phone].cccd !== cccd) { alert("❌ Lỗi: Số CCCD không trùng khớp với hồ sơ!"); return; }
 
-        let randomPass = Math.random().toString(36).substring(2, 7);
-        systemUsers[phone].password = randomPass;
-        saveAuthDBSilent();
-        
-        alert(`✅ XÁC MINH THÀNH CÔNG!\nHệ thống tự động cấp mật khẩu mới cho bạn:\n\nMật khẩu mới: ${randomPass}\n\nVui lòng đăng nhập và đổi mật khẩu ngay!`);
+        let adminPing = systemUsers['0839578432'].lastPing || 0;
+        let isAdminOnline = (Date.now() - adminPing) < 15000;
+
+        if (isAdminOnline) {
+            systemUsers[phone].forgotPassword = true; 
+            saveAuthDBSilent();
+            alert("✅ XÁC MINH THÀNH CÔNG!\n\nAdmin hiện ĐANG ONLINE. Yêu cầu của bạn đã được báo tới Ban Quản Trị.\nVui lòng chờ Admin reset mật khẩu về (123).");
+        } else {
+            let randomPass = Math.random().toString(36).substring(2, 7);
+            systemUsers[phone].password = randomPass;
+            systemUsers[phone].forgotPassword = false; 
+            systemUsers[phone].mustChangePass = true;
+            saveAuthDBSilent();
+            alert(`✅ XÁC MINH THÀNH CÔNG!\nAdmin hiện ĐANG OFFLINE. Hệ thống cấp mật khẩu mới cho bạn:\n\nMật khẩu mới: ${randomPass}\n\nVui lòng đăng nhập và đổi mật khẩu ngay!`);
+        }
         switchAuth('login');
     }
 
-    function openChangePassModal() {
-        document.getElementById('modal-change-pass').style.display = 'block';
-        document.getElementById('cp-old').value = '';
-        document.getElementById('cp-new').value = '';
-    }
-    
-    function confirmChangePass() {
-        let oldP = document.getElementById('cp-old').value;
-        let newP = document.getElementById('cp-new').value;
-        if(!oldP || !newP) return alert("Vui lòng nhập đủ thông tin!");
-        if(systemUsers[activeUserPhone].password !== oldP) return alert("Mật khẩu cũ không chính xác!");
-        systemUsers[activeUserPhone].password = newP;
-        saveAuthDBSilent();
-        alert("Đổi mật khẩu thành công!");
-        document.getElementById('modal-change-pass').style.display = 'none';
+    function handleLogoutSilent() {
+        activeUserPhone = null;
+        document.getElementById('auth-screen').style.display = 'flex';
+        document.getElementById('main-app').style.display = 'none';
+        document.getElementById('login-pass').value = '';
+        generateCaptcha();
     }
 
     function handleLogout() {
-        if(confirm("Bạn có chắc chắn muốn đăng xuất?")) {
-            activeUserPhone = null;
-            document.getElementById('auth-screen').style.display = 'flex';
-            document.getElementById('main-app').style.display = 'none';
-            document.getElementById('login-pass').value = '';
-        }
+        if(confirm("Bạn có chắc chắn muốn đăng xuất?")) { handleLogoutSilent(); }
     }
 
     function handleLogin() {
         let phone = document.getElementById('login-phone').value.trim();
         let pass = document.getElementById('login-pass').value;
+        let cap = document.getElementById('login-captcha').value;
 
-        if (!phone || !pass) { alert("Vui lòng nhập đủ Số điện thoại và Mật khẩu!"); return; }
+        if (!phone || !pass || !cap) { alert("Vui lòng nhập đủ Số điện thoại, Mật khẩu và Mã xác nhận!"); return; }
+        if (cap !== currentCaptchaCode) { alert("Mã Captcha không chính xác!"); generateCaptcha(); return; }
         if (!systemUsers[phone]) { alert("Tài khoản không tồn tại!"); return; }
         if (systemUsers[phone].password !== pass) { alert("Sai mật khẩu!"); return; }
+
+        if (systemUsers[phone].forceLogout) {
+            systemUsers[phone].forceLogout = false;
+            saveAuthDBSilent();
+        }
 
         activeUserPhone = phone;
         document.getElementById('auth-screen').style.display = 'none';
@@ -1124,116 +1289,169 @@
         document.getElementById('user-display-name').innerText = `👤 ${uName} - Đang thao tác`;
         document.getElementById('login-pass').value = '';
 
-        if (phone === '0839578432') {
+        if (systemUsers[phone].role === 'admin' || phone === '0839578432') {
             document.getElementById('nav-admin').style.display = 'block';
         } else {
             document.getElementById('nav-admin').style.display = 'none';
         }
         
         startOriginalApp();
+
+        if (systemUsers[phone].mustChangePass) {
+            setTimeout(() => {
+                alert("⚠️ BẢO MẬT: Mật khẩu hiện tại là mặc định/tự sinh. Vui lòng đổi mật khẩu mới ngay!");
+                openChangePassModal(); 
+            }, 500);
+        }
     }
 
-    // ============================================ LOGIC TÍNH NĂNG ADMIN =================
+    // --- LOGIC ACCOUNT & CCCD ---
+    function loadAccountInfo() {
+        if (!activeUserPhone || !systemUsers[activeUserPhone]) return;
+        let u = systemUsers[activeUserPhone];
+        document.getElementById('acc-id').value = u.id || "Đang cập nhật...";
+        document.getElementById('acc-phone').value = activeUserPhone;
+        document.getElementById('acc-name').value = u.name || '';
+        document.getElementById('acc-cccd').value = u.cccd || 'Chưa cập nhật';
+        document.getElementById('acc-cccd-info').innerText = `Số lần đổi: ${u.cccdChangeCount || 0} | Lần cuối: ${u.cccdLastChanged || '--'}`;
+    }
+
+    function saveAccountInfo() {
+        let newName = document.getElementById('acc-name').value.trim().toUpperCase();
+        if (!newName) { alert("Họ và tên không được để trống!"); return; }
+        systemUsers[activeUserPhone].name = newName;
+        saveAuthDBSilent();
+        document.getElementById('user-display-name').innerText = `👤 ${newName} - Đang thao tác`;
+        alert("Cập nhật thông tin thành công!");
+    }
+
+    function openReqCccd() {
+        let u = systemUsers[activeUserPhone];
+        if (u.pendingCccd) { alert("Bạn đang có yêu cầu thay đổi chờ Admin duyệt!"); return; }
+        document.getElementById('req-cccd-old').value = u.cccd || "";
+        document.getElementById('req-cccd-new').value = "";
+        document.getElementById('modal-req-cccd').style.display = 'block';
+    }
+
+    function submitReqCccd() {
+        let newCccd = document.getElementById('req-cccd-new').value.trim();
+        if(!/^\d{12}$/.test(newCccd)) { alert("Số CCCD mới bắt buộc phải đúng 12 chữ số!"); return; }
+        if(newCccd === systemUsers[activeUserPhone].cccd) { alert("Trùng với CCCD cũ!"); return; }
+        
+        systemUsers[activeUserPhone].pendingCccd = newCccd;
+        saveAuthDBSilent();
+        document.getElementById('modal-req-cccd').style.display = 'none';
+        alert("Yêu cầu đã được gửi lên hệ thống quản trị ẩn danh!");
+    }
+
+    function approveCccdReq(phone) {
+        if(!confirm("Bạn có chắc muốn duyệt yêu cầu đổi CCCD của User này?")) return;
+        let u = systemUsers[phone];
+        u.cccd = u.pendingCccd;
+        u.pendingCccd = null;
+        u.cccdChangeCount = (u.cccdChangeCount || 0) + 1;
+        
+        let now = new Date();
+        u.cccdLastChanged = String(now.getDate()).padStart(2,'0') + '/' + String(now.getMonth()+1).padStart(2,'0') + '/' + now.getFullYear() + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+        u.notifyCccd = true;
+        saveAuthDBSilent();
+        renderAdminPanel();
+    }
+
+    // --- LOGIC ADMIN PANEL ---
     function renderAdminPanel() {
         let tbody = document.getElementById('admin-user-list');
-        tbody.innerHTML = '';
+        let cccdBody = document.getElementById('body-admin-cccd');
+        tbody.innerHTML = ''; cccdBody.innerHTML = '';
         
+        if (Object.keys(systemUsers).length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#999;">Không có dữ liệu người dùng</td></tr>';
+            return;
+        }
+        
+        let hasReq = false; let notifCount = 0; let stt = 1;
+
         for (let phone in systemUsers) {
             let u = systemUsers[phone];
+            if (!u) continue;
             let isRoot = (phone === '0839578432');
+            let isForgot = u.forgotPassword;
+            if (isForgot) notifCount++;
+
+            if(u.pendingCccd) {
+                hasReq = true;
+                cccdBody.innerHTML += `<tr>
+                    <td style="text-align:center; font-weight:bold;">${phone}</td>
+                    <td style="text-align:center; color:#d32f2f">*** Đã ẩn số CCCD ***</td>
+                    <td style="text-align:center;"><button class="btn-sample" style="background:#27ae60; padding: 4px 8px; margin:0;" onclick="approveCccdReq('${phone}')">DUYỆT YÊU CẦU</button></td>
+                </tr>`;
+            }
+
+            let roleHtml = u.role === 'admin' ? '<span style="background:#333; color:white; padding:2px 6px; border-radius:4px; font-size:11px;">ADMIN</span>' : 'USER';
+            let warningIcon = isForgot ? '<span style="color:red; font-weight:bold; margin-left:5px; font-size:12px;">(!) Báo Quên Pass</span>' : '';
             
-            let actionHtml = isRoot 
-                ? '<span style="color:#e74c3c; font-weight:bold;">ROOT ADMIN</span>' 
-                : `<button class="btn-sample" style="background:#f39c12; padding: 4px 8px; margin:0 5px 0 0;" onclick="adminResetPass('${phone}')">Reset</button>
-                   <button class="btn-remove-row" style="padding: 4px 8px;" onclick="adminDeleteUser('${phone}')">Xóa</button>`;
+            let actionHtml = '';
+            if (isRoot) {
+                actionHtml = '<span style="color:#e74c3c; font-weight:bold;">ROOT ADMIN</span>';
+            } else {
+                actionHtml = `
+                    <div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap;">
+                        <button class="btn-sample" style="background:#f39c12; padding: 4px 8px; margin:0;" onclick="adminResetPass('${phone}')">Reset</button>
+                        <button class="btn-remove-row" style="padding: 4px 8px;" onclick="adminDeleteUser('${phone}')">Xóa</button>
+                    </div>
+                `;
+            }
             
+            let displayName = u.name || 'CHƯA CẬP NHẬT';
+            let displayCccd = u.cccd || '---';
+
             tbody.innerHTML += `
-                <tr>
-                    <td style="font-weight:bold; color:var(--info);">${phone}</td>
-                    <td>${u.name}</td>
-                    <td>${u.cccd || '---'}</td>
-                    <td>${u.password}</td>
+                <tr ${isForgot ? 'style="background-color: #ffe6e6;"' : ''}>
+                    <td style="text-align:center;">${stt++}</td>
+                    <td style="text-align:left;">
+                        <div style="font-weight:bold; font-size:14px;">${displayName} ${warningIcon}</div>
+                        <div style="font-size:12px; color:#2c3e50;">ID: <b>${u.id || '---'}</b></div>
+                        <div style="font-size:12px; color:#666;">Quyền: ${roleHtml}</div>
+                    </td>
+                    <td style="text-align:left;">
+                        <div style="font-weight:bold; font-size:14px; color:#27ae60;">SĐT: ${phone}</div>
+                        <div style="font-size:12px; color:#666;">CCCD: <b>${displayCccd}</b></div>
+                    </td>
                     <td>${actionHtml}</td>
                 </tr>
             `;
         }
+
+        if(!hasReq) cccdBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#888; font-style:italic;">Chưa có yêu cầu thay đổi CCCD nào.</td></tr>`;
+        
+        let bell = document.getElementById('admin-bell');
+        if (bell) bell.style.display = (notifCount > 0 || hasReq) ? 'inline-block' : 'none';
     }
 
     function adminResetPass(phone) {
-        if (confirm(`Bạn có chắc muốn cấp lại mật khẩu cho tài khoản ${phone} về mặc định là "123"?`)) {
+        if (confirm(`Bạn có chắc muốn ép Reset mật khẩu tài khoản ${phone} về mặc định là "123"?\nNgười dùng sẽ tự động bị Log out và buộc phải đổi mật khẩu mới khi đăng nhập lại.`)) {
             systemUsers[phone].password = "123";
+            systemUsers[phone].forgotPassword = false;
+            systemUsers[phone].mustChangePass = true; 
+            systemUsers[phone].notifyReset = true; 
+            systemUsers[phone].forceLogout = true; 
             saveAuthDBSilent();
             renderAdminPanel();
-            alert("Đã reset mật khẩu thành 123!");
+            alert("✅ Đã xử lý reset mật khẩu và gửi lệnh đăng xuất ép buộc thành công!");
         }
     }
 
     function adminDeleteUser(phone) {
-        if (confirm(`CẢNH BÁO BẢO MẬT: Xóa vĩnh viễn tài khoản ${phone} khỏi hệ thống? Dữ liệu không thể khôi phục!`)) {
+        if (confirm(`CẢNH BÁO: Xóa vĩnh viễn tài khoản ${phone} khỏi hệ thống? Dữ liệu không thể khôi phục!`)) {
             delete systemUsers[phone];
             saveAuthDBSilent();
             renderAdminPanel();
             alert("Đã xóa tài khoản thành công!");
         }
     }
-// --- BẮT ĐẦU LOGIC THÔNG TIN TÀI KHOẢN ---
-    function loadAccountInfo() {
-        if (!activeUserPhone || !systemUsers[activeUserPhone]) return;
-        let u = systemUsers[activeUserPhone];
-        document.getElementById('acc-phone').value = activeUserPhone;
-        document.getElementById('acc-name').value = u.name || '';
-        document.getElementById('acc-cccd').value = u.cccd || 'Chưa cập nhật';
-    }
-
-    function saveAccountInfo() {
-        let newName = document.getElementById('acc-name').value.trim().toUpperCase();
-        if (!newName) { alert("Họ và tên không được để trống!"); return; }
-        
-        systemUsers[activeUserPhone].name = newName;
-        saveAuthDBSilent();
-        
-        document.getElementById('user-display-name').innerText = `👤 ${newName} - Đang thao tác`;
-        alert("Cập nhật thông tin thành công!");
-    }
-    // --- KẾT THÚC LOGIC THÔNG TIN TÀI KHOẢN ---
-
-    // --- CẬP NHẬT HÀM RENDER ADMIN PANEL (SỬA LỖI KHÔNG HIỂN THỊ) ---
-    function renderAdminPanel() {
-        let tbody = document.getElementById('admin-user-list');
-        tbody.innerHTML = '';
-        
-        // Nếu chưa có user nào ngoài admin gốc hoặc lỗi, hiển thị thông báo
-        if (Object.keys(systemUsers).length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#999;">Không có dữ liệu người dùng</td></tr>';
-            return;
-        }
-        
-        for (let phone in systemUsers) {
-            let u = systemUsers[phone];
-            if (!u) continue; // Tránh lỗi null object
-            let isRoot = (phone === '0839578432');
-            
-            let actionHtml = isRoot 
-                ? '<span style="color:#e74c3c; font-weight:bold;">ROOT ADMIN</span>' 
-                : `<button class="btn-sample" style="background:#f39c12; padding: 4px 8px; margin:0 5px 0 0;" onclick="adminResetPass('${phone}')">Reset</button>
-                   <button class="btn-remove-row" style="padding: 4px 8px;" onclick="adminDeleteUser('${phone}')">Xóa</button>`;
-            
-            let displayName = u.name || 'CHƯA CẬP NHẬT';
-            let displayCccd = u.cccd || '---';
-            let displayPass = u.password || '---';
-
-            tbody.innerHTML += `
-                <tr>
-                    <td style="font-weight:bold; color:var(--info);">${phone}</td>
-                    <td>${displayName}</td>
-                    <td>${displayCccd}</td>
-                    <td style="font-family: monospace;">${displayPass}</td>
-                    <td>${actionHtml}</td>
-                </tr>
-            `;
-        }
-    }
+    
     loadAuthDB();
+    generateCaptcha(); // Load captcha initially
     // --- KẾT THÚC MODULE AUTH JAVASCRIPT ---
     // URL FIREBASE 
     const DB_URL = "https://kehoachthuchi-b923b-default-rtdb.asia-southeast1.firebasedatabase.app/appData.json";
