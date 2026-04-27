@@ -1941,10 +1941,10 @@
             let lastFunds = getFundsFromPreviousWeek(targetMonday);
             let carriedFunds = lastFunds.map((f, idx) => ({
                 id: 'fund_' + Date.now() + '_' + idx,
-                name: f.name,
-                target: f.target,
-                factor: '', 
-                day: f.day  
+                name: f.name || '',         // Giữ nguyên Tên quỹ
+                target: f.target || '',     // Giữ nguyên Đối tượng chi
+                factor: '',                 // Bắt buộc: Chỉ để trống hệ số nộp để nhập
+                day: f.day || ''            // Giữ nguyên Thứ sẽ nộp
             }));
             renderFundTable(carriedFunds, targetMonday);
 
