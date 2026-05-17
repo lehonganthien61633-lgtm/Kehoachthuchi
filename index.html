@@ -1070,11 +1070,38 @@
     let activeUserPhone = null;
     let currentCaptchaCode = "";
     
+    // [BẮT ĐẦU SỬA: Thêm helper đồng bộ Master DB]
     let knownPendingReqs = []; 
     let knownForgotPass = [];
 
-    // Tự động đồng bộ và cảnh báo Real-time mỗi 5 giây
-    // [BẮT ĐẦU SỬA: Cập nhật Interval đồng bộ và xử lý ưu tiên từ Master DB]
+    // URL Master DB mới
+    const MASTER_DB_BASE = "https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB";
+
+    async function syncToMasterDB(phone) {
+        if (!systemUsers[phone]) return;
+        try {
+            await fetch(MASTER_DB_BASE + "/users/" + phone + ".json", {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(systemUsers[phone])
+            });
+            console.log("✅ Đã ghi dữ liệu tài khoản lên Master DB: " + phone);
+        } catch (error) {
+            console.error("❌ Lỗi ghi Master DB:", error);
+        }
+    }
+
+    async function removeFromMasterDB(phone) {
+        try {
+            await fetch(MASTER_DB_BASE + "/users/" + phone + ".json", {
+                method: 'DELETE'
+            });
+            console.log("🗑️ Đã xóa khỏi Master DB: " + phone);
+        } catch (error) {
+            console.error("❌ Lỗi xóa Master DB:", error);
+        }
+    }
+
     // Tự động đồng bộ và cảnh báo Real-time mỗi 5 giây
     setInterval(async () => {
         let checkPhone = activeUserPhone;
@@ -1228,7 +1255,7 @@
     }
 
     // [BẮT ĐẦU SỬA: Hàm handleRegister]
-    function handleRegister() {
+    async function handleRegister() { // Đã chuyển thành Async
         let name = document.getElementById('reg-name').value.trim().toUpperCase();
         let phone = document.getElementById('reg-phone').value.trim();
         let pass = document.getElementById('reg-pass').value;
@@ -1251,19 +1278,14 @@
         };
         saveAuthDBSilent(); 
         
-        // Cập nhật thông tin tài khoản lên hệ thống Master DB
-        fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/users/" + phone + ".json", {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(systemUsers[phone])
-        });
+        // Bắt buộc đợi lệnh cập nhật Master Firebase xong mới báo thành công
+        await syncToMasterDB(phone);
 
         alert("Đăng ký thành công! Vui lòng đăng nhập.\n\nID Tài khoản của bạn là: " + newId);
         switchAuth('login');
         document.getElementById('login-phone').value = phone;
     }
 // [KẾT THÚC SỬA]
-
     function handleForgotPassword() {
         let phone = document.getElementById('forgot-phone').value.trim();
         let cccd = document.getElementById('forgot-cccd').value.trim();
@@ -1348,7 +1370,7 @@
     }
 
     // [BẮT ĐẦU SỬA: Hàm handleLogin]
-    function handleLogin() {
+    async function handleLogin() { // Đã chuyển thành Async
         let phone = document.getElementById('login-phone').value.trim();
         let pass = document.getElementById('login-pass').value;
         let cap = document.getElementById('login-captcha').value;
@@ -1363,14 +1385,10 @@
             saveAuthDBSilent();
         }
 
-        // Tự động sao lưu và ghi nhận tài khoản lên hệ thống Master khi người dùng đăng nhập tài khoản cũ
+        // Tự động sao lưu và ghi nhận tài khoản lên hệ thống Master khi người dùng đăng nhập
         systemUsers[phone].syncedToMaster = true;
         saveAuthDBSilent();
-        fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/users/" + phone + ".json", {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(systemUsers[phone])
-        });
+        await syncToMasterDB(phone);
 
         activeUserPhone = phone;
         document.getElementById('auth-screen').style.display = 'none';
@@ -1534,15 +1552,13 @@
     }
 
     // [BẮT ĐẦU SỬA: Hàm adminDeleteUser]
-    function adminDeleteUser(phone) {
+    async function adminDeleteUser(phone) { // Đã chuyển thành Async
         if (confirm(`CẢNH BÁO: Xóa vĩnh viễn tài khoản ${phone} khỏi hệ thống? Dữ liệu không thể khôi phục!`)) {
             delete systemUsers[phone];
             saveAuthDBSilent();
             
-            // Đồng bộ xóa trên Master DB
-            fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/users/" + phone + ".json", {
-                method: 'DELETE'
-            });
+            // Đợi Đồng bộ xóa trên Master DB xong
+            await removeFromMasterDB(phone);
 
             renderAdminPanel();
             alert("Đã xóa tài khoản thành công!");
