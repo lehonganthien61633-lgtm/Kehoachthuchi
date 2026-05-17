@@ -1074,6 +1074,8 @@
     let knownForgotPass = [];
 
     // Tự động đồng bộ và cảnh báo Real-time mỗi 5 giây
+    // [BẮT ĐẦU SỬA: Cập nhật Interval đồng bộ và xử lý ưu tiên từ Master DB]
+    // Tự động đồng bộ và cảnh báo Real-time mỗi 5 giây
     setInterval(async () => {
         let checkPhone = activeUserPhone;
         if (!checkPhone) {
@@ -1085,8 +1087,31 @@
         try {
             let res = await fetch(AUTH_DB_URL);
             let data = await res.json();
-            if (data && data.users) systemUsers = data.users;
-            else return;
+            
+            // Xử lý kiểm tra ưu tiên Master DB
+            let masterRes = await fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB.json");
+            let masterData = await masterRes.json();
+            let masterUsers = (masterData && masterData.users) ? masterData.users : {};
+
+            if (data && data.users) {
+                let needLocalUpdate = false;
+                for (let ph in data.users) {
+                    // Ưu tiên xóa: Nếu đã được đồng bộ lên Master nhưng nay bị xóa khỏi Master, tự động xóa tài khoản ở Local
+                    if (data.users[ph].syncedToMaster && !masterUsers[ph]) {
+                        delete data.users[ph];
+                        needLocalUpdate = true;
+                        if (activeUserPhone === ph) {
+                            alert("⚠️ TÀI KHOẢN CỦA BẠN ĐÃ BỊ XÓA TỪ HỆ THỐNG QUẢN TRỊ MASTER! Phiên sẽ kết thúc.");
+                            handleLogoutSilent();
+                            return; 
+                        }
+                    }
+                }
+                systemUsers = data.users;
+                if (needLocalUpdate) saveAuthDBSilent();
+            } else {
+                return;
+            }
 
             if (activeUserPhone === '0839578432') {
                 systemUsers['0839578432'].lastPing = Date.now(); // Ping Admin Online
@@ -1144,6 +1169,7 @@
             }
         } catch (e) {}
     }, 5000);
+// [KẾT THÚC SỬA]
 
     function generateCaptcha() {
         const canvas = document.getElementById('captchaCanvas');
@@ -1201,6 +1227,7 @@
         }
     }
 
+    // [BẮT ĐẦU SỬA: Hàm handleRegister]
     function handleRegister() {
         let name = document.getElementById('reg-name').value.trim().toUpperCase();
         let phone = document.getElementById('reg-phone').value.trim();
@@ -1219,13 +1246,23 @@
 
         systemUsers[phone] = { 
             id: newId, name: name, password: pass, cccd: cccd, role: 'user', 
-            forgotPassword: false, cccdChangeCount: 0, cccdLastChanged: '--', pendingCccd: null, notifyCccd: false 
+            forgotPassword: false, cccdChangeCount: 0, cccdLastChanged: '--', pendingCccd: null, notifyCccd: false,
+            syncedToMaster: true // Đánh dấu đồng bộ với Master
         };
         saveAuthDBSilent(); 
+        
+        // Cập nhật thông tin tài khoản lên hệ thống Master DB
+        fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/users/" + phone + ".json", {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(systemUsers[phone])
+        });
+
         alert("Đăng ký thành công! Vui lòng đăng nhập.\n\nID Tài khoản của bạn là: " + newId);
         switchAuth('login');
         document.getElementById('login-phone').value = phone;
     }
+// [KẾT THÚC SỬA]
 
     function handleForgotPassword() {
         let phone = document.getElementById('forgot-phone').value.trim();
@@ -1310,6 +1347,7 @@
         if(confirm("Bạn có chắc chắn muốn đăng xuất?")) { handleLogoutSilent(); }
     }
 
+    // [BẮT ĐẦU SỬA: Hàm handleLogin]
     function handleLogin() {
         let phone = document.getElementById('login-phone').value.trim();
         let pass = document.getElementById('login-pass').value;
@@ -1324,6 +1362,15 @@
             systemUsers[phone].forceLogout = false;
             saveAuthDBSilent();
         }
+
+        // Tự động sao lưu và ghi nhận tài khoản lên hệ thống Master khi người dùng đăng nhập tài khoản cũ
+        systemUsers[phone].syncedToMaster = true;
+        saveAuthDBSilent();
+        fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/users/" + phone + ".json", {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(systemUsers[phone])
+        });
 
         activeUserPhone = phone;
         document.getElementById('auth-screen').style.display = 'none';
@@ -1348,6 +1395,7 @@
             }, 500);
         }
     }
+// [KẾT THÚC SỬA]
 
     // --- LOGIC ACCOUNT & CCCD ---
     function loadAccountInfo() {
@@ -1485,14 +1533,22 @@
         }
     }
 
+    // [BẮT ĐẦU SỬA: Hàm adminDeleteUser]
     function adminDeleteUser(phone) {
         if (confirm(`CẢNH BÁO: Xóa vĩnh viễn tài khoản ${phone} khỏi hệ thống? Dữ liệu không thể khôi phục!`)) {
             delete systemUsers[phone];
             saveAuthDBSilent();
+            
+            // Đồng bộ xóa trên Master DB
+            fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/users/" + phone + ".json", {
+                method: 'DELETE'
+            });
+
             renderAdminPanel();
             alert("Đã xóa tài khoản thành công!");
         }
     }
+// [KẾT THÚC SỬA]
     
     loadAuthDB();
     generateCaptcha(); // Load captcha initially
