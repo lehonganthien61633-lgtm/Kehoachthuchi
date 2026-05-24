@@ -1936,6 +1936,22 @@
         return [];
     }
 
+    // [BẮT ĐẦU SỬA: Hàm saveCurrentWeekLocally và loadWeek]
+    // TÌM LẠI DANH SÁCH TÊN NGÂN HÀNG CỦA TUẦN GẦN NHẤT TRƯỚC ĐÓ ĐỂ COPY SANG
+    function getPrevWeekNHList(mondayDate) {
+        let targetKey = getWeekKey(mondayDate);
+        let keys = Object.keys(allWeeksData).sort();
+        let pastKeys = keys.filter(k => k < targetKey);
+        if (pastKeys.length > 0) {
+            let latestPastKey = pastKeys[pastKeys.length - 1];
+            return allWeeksData[latestPastKey].banGiao?.thuNhapNHList || [];
+        }
+        if (keys.length > 0) {
+            return allWeeksData[keys[keys.length - 1]].banGiao?.thuNhapNHList || [];
+        }
+        return [];
+    }
+
     function saveCurrentWeekLocally() {
         if (!currentWeekKey) return;
         let funds = [];
@@ -1962,12 +1978,35 @@
             pctMax: document.getElementById('note-pct-max').value || '100'
         };
 
+        // Đọc dữ liệu chi tiết từ Modal Tiền Mặt và Ngân Hàng (NẾU ĐÃ RENDER)
+        let tmList = [];
+        document.querySelectorAll('#tbody-thu-nhap-tm tr').forEach(row => {
+            let input = row.querySelector('.qty-tm');
+            if (input && input.value) {
+                tmList.push({ val: input.getAttribute('data-val'), qty: input.value });
+            }
+        });
+
+        let nhList = [];
+        document.querySelectorAll('#tbody-thu-nhap-nh tr').forEach(row => {
+            let nameInput = row.querySelector('.nh-name');
+            let amountInput = row.querySelector('.nh-amount');
+            if (nameInput && nameInput.value.trim()) {
+                nhList.push({ name: nameInput.value.trim(), amount: amountInput ? amountInput.value.trim() : '' });
+            }
+        });
+
+        let isTMRendered = document.getElementById('tbody-thu-nhap-tm').innerHTML.trim() !== '';
+        let isNHRendered = document.getElementById('tbody-thu-nhap-nh').innerHTML.trim() !== '';
+
         // Bổ sung: Lưu dữ liệu Bàn giao & Thu nhập dự kiến theo từng tuần
         let banGiaoState = {
             tienMat: document.getElementById('input-tien-mat').value,
             nganHang: document.getElementById('input-ngan-hang').value,
             thuNhapTM: document.getElementById('input-thu-nhap-tm').value,
-            thuNhapNH: document.getElementById('input-thu-nhap-nh').value
+            thuNhapNH: document.getElementById('input-thu-nhap-nh').value,
+            thuNhapTMList: isTMRendered ? tmList : (allWeeksData[currentWeekKey]?.banGiao?.thuNhapTMList || []),
+            thuNhapNHList: isNHRendered ? nhList : (allWeeksData[currentWeekKey]?.banGiao?.thuNhapNHList || [])
         };
 
         allWeeksData[currentWeekKey] = {
@@ -1979,6 +2018,7 @@
             lastPrintedDataHash: allWeeksData[currentWeekKey]?.lastPrintedDataHash || null
         };
     }
+
     function loadWeek(targetMonday) {
         let newKey = getWeekKey(targetMonday);
         if (currentWeekKey && currentWeekKey !== newKey) {
@@ -2006,11 +2046,16 @@
                 document.getElementById('input-ngan-hang').value = allWeeksData[newKey].banGiao.nganHang || 0;
                 document.getElementById('input-thu-nhap-tm').value = allWeeksData[newKey].banGiao.thuNhapTM || 0;
                 document.getElementById('input-thu-nhap-nh').value = allWeeksData[newKey].banGiao.thuNhapNH || 0;
+                // Render lại modal chi tiết
+                renderThuNhapTMModal(allWeeksData[newKey].banGiao.thuNhapTMList || []);
+                renderThuNhapNHModal(allWeeksData[newKey].banGiao.thuNhapNHList || []);
             } else {
                 document.getElementById('input-tien-mat').value = 0;
                 document.getElementById('input-ngan-hang').value = 0;
                 document.getElementById('input-thu-nhap-tm').value = 0;
                 document.getElementById('input-thu-nhap-nh').value = 0;
+                renderThuNhapTMModal([]);
+                renderThuNhapNHModal([]);
             }
             tinhTongBanGiao();
             
@@ -2058,7 +2103,12 @@
             document.getElementById('input-thu-nhap-nh').value = 0;
             tinhTongBanGiao();
 
-            // Lấy các quỹ từ TẦN GẦN NHẤT TRƯỚC ĐÓ để chép sang
+            // Reset Modal chi tiết: Kéo Ngân hàng từ tuần trước, reset số tiền và lưu tên
+            renderThuNhapTMModal([]);
+            let prevWeekNH = getPrevWeekNHList(targetMonday);
+            renderThuNhapNHModal(prevWeekNH.map(item => ({ name: item.name, amount: '' })));
+
+            // Lấy các quỹ từ TUẦN GẦN NHẤT TRƯỚC ĐÓ để chép sang
             let lastFunds = getFundsFromPreviousWeek(targetMonday);
             let carriedFunds = lastFunds.map((f, idx) => ({
                 id: 'fund_' + Date.now() + '_' + idx,
@@ -2090,26 +2140,7 @@
         updateWeeklySummary(); 
         scheduleSave();
     }
-
-    inputTuNgay.addEventListener('change', function() {
-        if (!this.value) return;
-        
-        let selectedDate = new Date(this.value);
-        let currentMonday = getMonday(getGMT7Date());
-        let maxMonday = new Date(currentMonday);
-        maxMonday.setDate(currentMonday.getDate() + 7);
-
-        let monday = getMonday(selectedDate);
-        
-        if (monday > maxMonday) {
-            alert("Bạn chỉ được phép lập kế hoạch tối đa đến tuần kế tiếp!");
-            monday = maxMonday;
-        }
-
-        this.value = formatToInputDate(monday);
-        loadWeek(monday);
-    });
-
+// [KẾT THÚC SỬA]
     function updateTimeData(monday) {
         document.getElementById("display-tu-ngay").textContent = formatDisplayDate(monday);
         let sunday = new Date(monday);
@@ -3245,22 +3276,30 @@
     }
 // [BẮT ĐẦU SỬA: Code JS xử lý Thu Nhập Dự Kiến]
     // ============================================ MODAL THU NHẬP TIỀN MẶT =================
-    const denominations = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000];
-    
-    function openModalThuNhapTM() {
+    const denominations = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100]; // Đã bổ sung 500, 200, 100
+
+    function renderThuNhapTMModal(savedList = []) {
         const tbody = document.getElementById('tbody-thu-nhap-tm');
-        if (tbody.innerHTML.trim() === '') {
-            // Khởi tạo danh sách mệnh giá nếu chưa có
-            denominations.forEach(val => {
-                let tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td style="font-weight:bold; text-align:right;">${formatVND(val)}</td>
-                    <td><input type="number" min="0" class="qty-tm" data-val="${val}" value="" oninput="calcThuNhapTM()" style="text-align:center;"></td>
-                    <td class="row-total-tm" style="font-weight:bold; color:#000;">0 đ</td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
+        tbody.innerHTML = '';
+        let total = 0;
+        denominations.forEach(val => {
+            let savedItem = savedList.find(item => parseInt(item.val) === val);
+            let qty = savedItem ? savedItem.qty : '';
+            let rowTotal = qty ? (parseInt(qty) * val) : 0;
+            total += rowTotal;
+
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:bold; text-align:right;">${formatVND(val)}</td>
+                <td><input type="number" min="0" class="qty-tm" data-val="${val}" value="${qty}" oninput="calcThuNhapTM()" style="text-align:center;"></td>
+                <td class="row-total-tm" style="font-weight:bold; color:#000;">${formatVND(rowTotal)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+        document.getElementById('tong-tien-mat-tm').innerText = formatVND(total);
+    }
+
+    function openModalThuNhapTM() {
         document.getElementById('modal-thu-nhap-tm').style.display = 'block';
     }
 
@@ -3273,6 +3312,8 @@
         document.querySelectorAll('#tbody-thu-nhap-tm tr').forEach(row => {
             let input = row.querySelector('.qty-tm');
             input.value = input.value.replace(/[^0-9]/g, ''); // Chỉ cho phép nhập số
+            // Bỏ số 0 vô nghĩa ở đầu
+            if(input.value.startsWith('0') && input.value.length > 1) input.value = input.value.replace(/^0+/, '');
             let qty = parseInt(input.value) || 0;
             let val = parseInt(input.getAttribute('data-val'));
             let rowTotal = qty * val;
@@ -3288,16 +3329,33 @@
         let tmInput = document.getElementById('input-thu-nhap-tm');
         tmInput.value = total.toLocaleString('en-US');
         tinhTongBanGiao();
-        scheduleSave();
+        scheduleSave(); // Kích hoạt lưu
         closeModalThuNhapTM();
     }
 
     // ============================================ MODAL THU NHẬP NGÂN HÀNG =================
-    function openModalThuNhapNH() {
+    function renderThuNhapNHModal(savedList = []) {
         const tbody = document.getElementById('tbody-thu-nhap-nh');
-        if (tbody.children.length === 0) {
-            addThuNhapNHRow(); // Mặc định thêm 1 dòng nếu chưa có
+        tbody.innerHTML = '';
+        if (savedList.length === 0) {
+            addThuNhapNHRow(); // Mặc định 1 dòng trống
+        } else {
+            savedList.forEach(item => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="nh-stt"></td>
+                    <td><input type="text" class="nh-name" placeholder="Tên ngân hàng" value="${item.name || ''}"></td>
+                    <td><input type="text" class="nh-amount" placeholder="Nhập số tiền..." value="${item.amount || ''}" oninput="dinhDangDauPhay(this); calcThuNhapNH()"></td>
+                    <td><button type="button" class="btn-remove-row" onclick="removeThuNhapNHRow(this)">Xóa</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            updateThuNhapNHSTT();
+            calcThuNhapNH();
         }
+    }
+
+    function openModalThuNhapNH() {
         document.getElementById('modal-thu-nhap-nh').style.display = 'block';
     }
 
@@ -3346,7 +3404,7 @@
         let nhInput = document.getElementById('input-thu-nhap-nh');
         nhInput.value = total.toLocaleString('en-US');
         tinhTongBanGiao();
-        scheduleSave();
+        scheduleSave(); // Kích hoạt lưu
         closeModalThuNhapNH();
     }
 // [KẾT THÚC SỬA]
