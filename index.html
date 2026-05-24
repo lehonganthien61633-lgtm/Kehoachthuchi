@@ -680,15 +680,17 @@
             <input type="text" id="input-ngan-hang" value="0">
         </div>
         
+        // [BẮT ĐẦU SỬA: Module Bàn Giao - Thu Nhập Dự Kiến]
         <h3 style="text-align: center; font-size: 16px; margin-top: 20px; border-bottom: 1px dashed #ccc; padding-bottom: 5px;">Thu Nhập Dự Kiến</h3>
         <div class="form-group">
             <label>Tiền mặt (VNĐ):</label>
-            <input type="text" id="input-thu-nhap-tm" value="0">
+            <input type="text" id="input-thu-nhap-tm" value="0" class="readonly-input" readonly onclick="openModalThuNhapTM()" style="cursor: pointer !important;" title="Bấm để nhập mệnh giá tiền mặt">
         </div>
         <div class="form-group">
             <label>Ngân hàng (VNĐ):</label>
-            <input type="text" id="input-thu-nhap-nh" value="0">
+            <input type="text" id="input-thu-nhap-nh" value="0" class="readonly-input" readonly onclick="openModalThuNhapNH()" style="cursor: pointer !important;" title="Bấm để nhập thu nhập qua ngân hàng">
         </div>
+// [KẾT THÚC SỬA]
 
         <div class="form-group" style="border-top: 1px solid #000; padding-top: 15px; margin-top: 25px;">
             <label>Tổng quỹ chi tiêu tuần này:</label>
@@ -1062,6 +1064,53 @@
         <button type="button" class="btn-save" style="background-color:#e74c3c;" onclick="confirmCancelPrint()">Xác nhận hủy</button>
     </div>
 </div>
+        // [BẮT ĐẦU SỬA: Thêm Modals Thu Nhập Dự Kiến]
+<div id="modal-thu-nhap-tm" class="modal" style="z-index: 65;">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close" onclick="closeModalThuNhapTM()">×</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Nhập Mệnh Giá Tiền Mặt</h2>
+        <table class="modal-table">
+            <thead>
+                <tr>
+                    <th style="width: 40%;">Mệnh giá</th>
+                    <th style="width: 25%;">Số lượng</th>
+                    <th style="width: 35%;">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-thu-nhap-tm">
+            </tbody>
+        </table>
+        <div class="total-display" style="text-align: right; margin-top: 15px;">
+            Tổng tiền mặt: <span id="tong-tien-mat-tm" style="color: #d32f2f;">0 đ</span>
+        </div>
+        <button type="button" class="btn-save" onclick="confirmThuNhapTM()">Xác nhận</button>
+    </div>
+</div>
+
+<div id="modal-thu-nhap-nh" class="modal" style="z-index: 65;">
+    <div class="modal-content" style="max-width: 600px;">
+        <span class="close" onclick="closeModalThuNhapNH()">×</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:5px; font-size:1.5em;">Nhập Thu Nhập Ngân Hàng</h2>
+        <table class="modal-table">
+            <thead>
+                <tr>
+                    <th style="width: 10%;">STT</th>
+                    <th style="width: 40%;">Tên ngân hàng</th>
+                    <th style="width: 35%;">Số tiền (VNĐ)</th>
+                    <th style="width: 15%;">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-thu-nhap-nh">
+            </tbody>
+        </table>
+        <button type="button" class="btn-add-row" onclick="addThuNhapNHRow()">+ Thêm ngân hàng</button>
+        <div class="total-display" style="text-align: right; margin-top: 15px;">
+            Tổng ngân hàng: <span id="tong-tien-mat-nh" style="color: #d32f2f;">0 đ</span>
+        </div>
+        <button type="button" class="btn-save" onclick="confirmThuNhapNH()">Xác nhận</button>
+    </div>
+</div>
+// [KẾT THÚC SỬA]
 </div>
 <script>
     // --- MODULE AUTH JAVASCRIPT (UPGRADED ENGINE) ---
@@ -3194,7 +3243,113 @@
 
         setTimeout(() => window.print(), 200);
     }
+// [BẮT ĐẦU SỬA: Code JS xử lý Thu Nhập Dự Kiến]
+    // ============================================ MODAL THU NHẬP TIỀN MẶT =================
+    const denominations = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000];
+    
+    function openModalThuNhapTM() {
+        const tbody = document.getElementById('tbody-thu-nhap-tm');
+        if (tbody.innerHTML.trim() === '') {
+            // Khởi tạo danh sách mệnh giá nếu chưa có
+            denominations.forEach(val => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight:bold; text-align:right;">${formatVND(val)}</td>
+                    <td><input type="number" min="0" class="qty-tm" data-val="${val}" value="" oninput="calcThuNhapTM()" style="text-align:center;"></td>
+                    <td class="row-total-tm" style="font-weight:bold; color:#000;">0 đ</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        document.getElementById('modal-thu-nhap-tm').style.display = 'block';
+    }
 
+    function closeModalThuNhapTM() {
+        document.getElementById('modal-thu-nhap-tm').style.display = 'none';
+    }
+
+    function calcThuNhapTM() {
+        let total = 0;
+        document.querySelectorAll('#tbody-thu-nhap-tm tr').forEach(row => {
+            let input = row.querySelector('.qty-tm');
+            input.value = input.value.replace(/[^0-9]/g, ''); // Chỉ cho phép nhập số
+            let qty = parseInt(input.value) || 0;
+            let val = parseInt(input.getAttribute('data-val'));
+            let rowTotal = qty * val;
+            row.querySelector('.row-total-tm').innerText = formatVND(rowTotal);
+            total += rowTotal;
+        });
+        document.getElementById('tong-tien-mat-tm').innerText = formatVND(total);
+        return total;
+    }
+
+    function confirmThuNhapTM() {
+        let total = calcThuNhapTM();
+        let tmInput = document.getElementById('input-thu-nhap-tm');
+        tmInput.value = total.toLocaleString('en-US');
+        tinhTongBanGiao();
+        scheduleSave();
+        closeModalThuNhapTM();
+    }
+
+    // ============================================ MODAL THU NHẬP NGÂN HÀNG =================
+    function openModalThuNhapNH() {
+        const tbody = document.getElementById('tbody-thu-nhap-nh');
+        if (tbody.children.length === 0) {
+            addThuNhapNHRow(); // Mặc định thêm 1 dòng nếu chưa có
+        }
+        document.getElementById('modal-thu-nhap-nh').style.display = 'block';
+    }
+
+    function closeModalThuNhapNH() {
+        document.getElementById('modal-thu-nhap-nh').style.display = 'none';
+    }
+
+    function addThuNhapNHRow() {
+        let tbody = document.getElementById('tbody-thu-nhap-nh');
+        let tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="nh-stt"></td>
+            <td><input type="text" class="nh-name" placeholder="Tên ngân hàng"></td>
+            <td><input type="text" class="nh-amount" value="" placeholder="Nhập số tiền..." oninput="dinhDangDauPhay(this); calcThuNhapNH()"></td>
+            <td><button type="button" class="btn-remove-row" onclick="removeThuNhapNHRow(this)">Xóa</button></td>
+        `;
+        tbody.appendChild(tr);
+        updateThuNhapNHSTT();
+    }
+
+    function removeThuNhapNHRow(btn) {
+        btn.closest('tr').remove();
+        updateThuNhapNHSTT();
+        calcThuNhapNH();
+    }
+
+    function updateThuNhapNHSTT() {
+        document.querySelectorAll('#tbody-thu-nhap-nh tr').forEach((row, i) => {
+            row.querySelector('.nh-stt').innerText = i + 1;
+        });
+    }
+
+    function calcThuNhapNH() {
+        let total = 0;
+        document.querySelectorAll('#tbody-thu-nhap-nh tr').forEach(row => {
+            let valStr = row.querySelector('.nh-amount').value.replace(/,/g, '');
+            let val = parseFloat(valStr) || 0;
+            total += val;
+        });
+        document.getElementById('tong-tien-mat-nh').innerText = formatVND(total);
+        return total;
+    }
+
+    function confirmThuNhapNH() {
+        let total = calcThuNhapNH();
+        let nhInput = document.getElementById('input-thu-nhap-nh');
+        nhInput.value = total.toLocaleString('en-US');
+        tinhTongBanGiao();
+        scheduleSave();
+        closeModalThuNhapNH();
+    }
+// [KẾT THÚC SỬA]
     async function startOriginalApp() { 
         // 1. Calculate max valid date
         // ...
