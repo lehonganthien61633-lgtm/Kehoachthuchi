@@ -1909,15 +1909,20 @@
     function formatDisplayDate(date) {
         return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
     }
+    // [BẮT ĐẦU SỬA: Hàm lấy Key Tuần ISO]
     function getISOWeekNumber(date) {
         const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
         d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
         return Math.ceil((((d - new Date(Date.UTC(d.getUTCFullYear(),0,1))) / 86400000) + 1)/7);
     }
     function getWeekKey(date) {
+        const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+        let year = d.getUTCFullYear();
         let w = getISOWeekNumber(date);
-        return date.getFullYear() + '-' + String(w).padStart(2, '0');
+        return year + '-' + String(w).padStart(2, '0');
     }
+// [KẾT THÚC SỬA]
 
     // TÌM LẠI CÁC QUỸ CỦA TUẦN GẦN NHẤT TRƯỚC ĐÓ ĐỂ COPY SANG
     function getFundsFromPreviousWeek(mondayDate) {
@@ -1999,7 +2004,6 @@
         let isTMRendered = document.getElementById('tbody-thu-nhap-tm').innerHTML.trim() !== '';
         let isNHRendered = document.getElementById('tbody-thu-nhap-nh').innerHTML.trim() !== '';
 
-        // Bổ sung: Lưu dữ liệu Bàn giao & Thu nhập dự kiến theo từng tuần
         let banGiaoState = {
             tienMat: document.getElementById('input-tien-mat').value,
             nganHang: document.getElementById('input-ngan-hang').value,
@@ -2029,26 +2033,36 @@
         updateTimeData(targetMonday);
         ensureExpenseDataStructure();
 
-        if (allWeeksData[newKey]) {
-            let loadedExp = allWeeksData[newKey].expenses;
-            if (loadedExp) {
-                daysArr.forEach(d => {
-                    catsArr.forEach(c => {
-                        expenseData[d][c] = (loadedExp[d] && loadedExp[d][c]) ? loadedExp[d][c] : [];
-                    });
+        let weekData = allWeeksData[newKey];
+
+        if (weekData) {
+            let loadedExp = weekData.expenses || {};
+            daysArr.forEach(d => {
+                catsArr.forEach(c => {
+                    let catData = loadedExp[d] && loadedExp[d][c];
+                    // Lọc bỏ null do Firebase tự sinh ra khi xóa phần tử mảng
+                    let rawArr = catData ? (Array.isArray(catData) ? catData : Object.values(catData)) : [];
+                    expenseData[d][c] = rawArr.filter(item => item !== null && typeof item === 'object').map(item => JSON.parse(JSON.stringify(item)));
                 });
-            }
-            renderFundTable(allWeeksData[newKey].funds || [], targetMonday);
+            });
+
+            let loadedFunds = weekData.funds || [];
+            let cleanFunds = (Array.isArray(loadedFunds) ? loadedFunds : Object.values(loadedFunds)).filter(f => f !== null && typeof f === 'object');
+            renderFundTable(cleanFunds, targetMonday);
             
-            // Bổ sung: Khôi phục bàn giao của tuần đã lưu hoặc reset về 0 nếu dữ liệu cũ chưa có
-            if (allWeeksData[newKey].banGiao) {
-                document.getElementById('input-tien-mat').value = allWeeksData[newKey].banGiao.tienMat || 0;
-                document.getElementById('input-ngan-hang').value = allWeeksData[newKey].banGiao.nganHang || 0;
-                document.getElementById('input-thu-nhap-tm').value = allWeeksData[newKey].banGiao.thuNhapTM || 0;
-                document.getElementById('input-thu-nhap-nh').value = allWeeksData[newKey].banGiao.thuNhapNH || 0;
-                // Render lại modal chi tiết
-                renderThuNhapTMModal(allWeeksData[newKey].banGiao.thuNhapTMList || []);
-                renderThuNhapNHModal(allWeeksData[newKey].banGiao.thuNhapNHList || []);
+            if (weekData.banGiao) {
+                document.getElementById('input-tien-mat').value = weekData.banGiao.tienMat || 0;
+                document.getElementById('input-ngan-hang').value = weekData.banGiao.nganHang || 0;
+                document.getElementById('input-thu-nhap-tm').value = weekData.banGiao.thuNhapTM || 0;
+                document.getElementById('input-thu-nhap-nh').value = weekData.banGiao.thuNhapNH || 0;
+                
+                let tmList = weekData.banGiao.thuNhapTMList || [];
+                let cleanTMList = (Array.isArray(tmList) ? tmList : Object.values(tmList)).filter(i => i !== null && typeof i === 'object');
+                renderThuNhapTMModal(cleanTMList);
+                
+                let nhList = weekData.banGiao.thuNhapNHList || [];
+                let cleanNHList = (Array.isArray(nhList) ? nhList : Object.values(nhList)).filter(i => i !== null && typeof i === 'object');
+                renderThuNhapNHModal(cleanNHList);
             } else {
                 document.getElementById('input-tien-mat').value = 0;
                 document.getElementById('input-ngan-hang').value = 0;
@@ -2068,58 +2082,48 @@
             document.getElementById('note-stk-input').value = '';
             document.getElementById('note-quy-select').value = '';
 
-            if (allWeeksData[newKey].notesState) {
-                let ns = allWeeksData[newKey].notesState;
-                if(ns.submit) { let el = document.querySelector(`input[name="note-submit"][value="${ns.submit}"]`); if(el) el.checked = true; }
-                if(ns.amount) { let el = document.querySelector(`input[name="note-amount"][value="${ns.amount}"]`); if(el) el.checked = true; }
-                if(ns.dest) { let el = document.querySelector(`input[name="note-dest"][value="${ns.dest}"]`); if(el) el.checked = true; }
-                if(ns.budap) { let el = document.querySelector(`input[name="note-budap"][value="${ns.budap}"]`); if(el) el.checked = true; }
-                
-                document.getElementById('note-custom-amount').value = ns.customAmount || '';
-                document.getElementById('note-stk-input').value = ns.stk || '';
-                document.getElementById('note-pct-min').value = ns.pctMin || '85';
-                document.getElementById('note-pct-max').value = ns.pctMax || '100';
-                
-                setTimeout(() => {
-                    updateNoteFundDropdown();
-                    document.getElementById('note-quy-select').value = ns.quyId || '';
-                    renderNoteDisplay();
-                }, 50);
-            } else {
-                document.getElementById('note-pct-min').value = '85';
-                document.getElementById('note-pct-max').value = '100';
-                setTimeout(() => { updateNoteFundDropdown(); renderNoteDisplay(); }, 50);
-            }
+            let ns = weekData.notesState || {};
+            if(ns.submit) { let el = document.querySelector(`input[name="note-submit"][value="${ns.submit}"]`); if(el) el.checked = true; }
+            if(ns.amount) { let el = document.querySelector(`input[name="note-amount"][value="${ns.amount}"]`); if(el) el.checked = true; }
+            if(ns.dest) { let el = document.querySelector(`input[name="note-dest"][value="${ns.dest}"]`); if(el) el.checked = true; }
+            if(ns.budap) { let el = document.querySelector(`input[name="note-budap"][value="${ns.budap}"]`); if(el) el.checked = true; }
+            
+            document.getElementById('note-custom-amount').value = ns.customAmount || '';
+            document.getElementById('note-stk-input').value = ns.stk || '';
+            document.getElementById('note-pct-min').value = ns.pctMin || '85';
+            document.getElementById('note-pct-max').value = ns.pctMax || '100';
+            
+            setTimeout(() => {
+                updateNoteFundDropdown();
+                document.getElementById('note-quy-select').value = ns.quyId || '';
+                renderNoteDisplay();
+            }, 50);
 
         } else {
             daysArr.forEach(d => {
                 catsArr.forEach(c => expenseData[d][c] = []);
             });
             
-            // Bổ sung: TUẦN MỚI HOÀN TOÀN -> Đặt mặc định bàn giao & thu nhập bằng 0
             document.getElementById('input-tien-mat').value = 0;
             document.getElementById('input-ngan-hang').value = 0;
             document.getElementById('input-thu-nhap-tm').value = 0;
             document.getElementById('input-thu-nhap-nh').value = 0;
             tinhTongBanGiao();
 
-            // Reset Modal chi tiết: Kéo Ngân hàng từ tuần trước, reset số tiền và lưu tên
             renderThuNhapTMModal([]);
             let prevWeekNH = getPrevWeekNHList(targetMonday);
             renderThuNhapNHModal(prevWeekNH.map(item => ({ name: item.name, amount: '' })));
 
-            // Lấy các quỹ từ TUẦN GẦN NHẤT TRƯỚC ĐÓ để chép sang
             let lastFunds = getFundsFromPreviousWeek(targetMonday);
             let carriedFunds = lastFunds.map((f, idx) => ({
                 id: 'fund_' + Date.now() + '_' + idx,
-                name: f.name || '',         // Giữ nguyên Tên quỹ
-                target: f.target || '',     // Giữ nguyên Đối tượng chi
-                factor: '',                 // Bắt buộc: Chỉ để trống hệ số nộp để nhập
-                day: f.day || ''            // Giữ nguyên Thứ sẽ nộp
+                name: f.name || '',
+                target: f.target || '',
+                factor: '',
+                day: f.day || ''
             }));
             renderFundTable(carriedFunds, targetMonday);
 
-            // Mặc định rỗng
             document.querySelectorAll('input[name="note-submit"]').forEach(r => r.checked = false);
             document.querySelectorAll('input[name="note-amount"]').forEach(r => r.checked = false);
             document.querySelectorAll('input[name="note-dest"]').forEach(r => r.checked = false);
@@ -2140,7 +2144,6 @@
         updateWeeklySummary(); 
         scheduleSave();
     }
-// [KẾT THÚC SỬA]
     function updateTimeData(monday) {
         document.getElementById("display-tu-ngay").textContent = formatDisplayDate(monday);
         let sunday = new Date(monday);
