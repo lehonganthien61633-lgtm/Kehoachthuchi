@@ -1890,9 +1890,12 @@
     inputThuNhapTM.addEventListener("input", function() { dinhDangDauPhay(this); tinhTongBanGiao(); scheduleSave(); });
     inputThuNhapNH.addEventListener("input", function() { dinhDangDauPhay(this); tinhTongBanGiao(); scheduleSave(); });
 
+    // [BẮT ĐẦU SỬA: Toàn bộ Logic Thời Gian & Tải Dữ Liệu]
+
     const inputTuNgay = document.getElementById("input-tu-ngay");
     const inputTuan = document.getElementById("input-tuan");
 
+    // 1. CÁC HÀM XỬ LÝ THỜI GIAN CƠ BẢN
     function getGMT7Date() {
         const d = new Date();
         return new Date(d.getTime() + (d.getTimezoneOffset() * 60000) + (3600000 * 7));
@@ -1909,11 +1912,12 @@
     function formatDisplayDate(date) {
         return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
     }
-    // [BẮT ĐẦU SỬA: Hàm lấy Key Tuần ISO]
+
+    // 2. TÍNH TOÁN TUẦN ISO CHUẨN XÁC (KHẮC PHỤC LỖI NĂM)
     function getISOWeekNumber(date) {
         const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
         d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-        return Math.ceil((((d - new Date(Date.UTC(d.getUTCFullYear(),0,1))) / 86400000) + 1)/7);
+        return Math.ceil((((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 86400000) + 1) / 7);
     }
     function getWeekKey(date) {
         const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -1922,27 +1926,78 @@
         let w = getISOWeekNumber(date);
         return year + '-' + String(w).padStart(2, '0');
     }
-// [KẾT THÚC SỬA]
+
+    // 3. SỰ KIỆN CHỌN NGÀY TỪ INPUT (CHỐNG LỖI TREO & SAI MÚI GIỜ)
+    inputTuNgay.addEventListener('change', function() {
+        if (!this.value) return;
+        
+        // Cắt chuỗi để tạo Date đúng múi giờ Local, chống lệch ngày
+        let parts = this.value.split('-');
+        let selectedDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        
+        let currentMonday = getMonday(getGMT7Date());
+        let maxMonday = new Date(currentMonday);
+        maxMonday.setDate(currentMonday.getDate() + 7);
+
+        let monday = getMonday(selectedDate);
+        
+        if (monday > maxMonday) {
+            alert("Bạn chỉ được phép lập kế hoạch tối đa đến tuần kế tiếp!");
+            monday = maxMonday;
+        }
+
+        // Bọc trong setTimeout để UI trình duyệt không bị nghẽn khi Modal lịch vừa đóng
+        setTimeout(() => {
+            this.value = formatToInputDate(monday);
+            loadWeek(monday);
+        }, 10);
+    });
+
+    function updateTimeData(monday) {
+        document.getElementById("display-tu-ngay").textContent = formatDisplayDate(monday);
+        let sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        document.getElementById("input-den-ngay").value = formatDisplayDate(sunday);
+        
+        let isoWeek = getISOWeekNumber(monday);
+        inputTuan.value = isoWeek;
+        
+        const mMon = monday.getMonth() + 1, yMon = monday.getFullYear(), mSun = sunday.getMonth() + 1, ySun = sunday.getFullYear();
+        document.getElementById("input-thang-nam").value = (yMon === ySun) ? ((mMon === mSun) ? `Tháng ${mMon} / Năm ${yMon}` : `Tháng ${mMon} | ${mSun} / Năm ${yMon}`) : `Tháng ${mMon}/${yMon} - Tháng ${mSun}/${ySun}`;
+        
+        for (let i = 0; i < daysArr.length; i++) {
+            let nextDay = new Date(monday);
+            nextDay.setDate(monday.getDate() + i);
+            let el = document.getElementById(`ngay-${daysArr[i]}`);
+            if(el) el.innerText = formatDisplayDate(nextDay);
+        }
+
+        let approvalDate = new Date(monday);
+        approvalDate.setDate(monday.getDate() - 1);
+
+        document.getElementById('note-tuan').innerText = isoWeek;
+        document.getElementById('note-tuan-2').innerText = isoWeek;
+        document.getElementById('note-tuan-3').innerText = isoWeek;
+        document.getElementById('note-tu-ngay').innerText = formatDisplayDate(monday);
+        document.getElementById('note-den-ngay').innerText = formatDisplayDate(sunday);
+        document.getElementById('note-ngay-duyet').innerText = formatDisplayDate(approvalDate);
+    }
 
     // TÌM LẠI CÁC QUỸ CỦA TUẦN GẦN NHẤT TRƯỚC ĐÓ ĐỂ COPY SANG
     function getFundsFromPreviousWeek(mondayDate) {
         let targetKey = getWeekKey(mondayDate);
         let keys = Object.keys(allWeeksData).sort();
         let pastKeys = keys.filter(k => k < targetKey);
-        
         if (pastKeys.length > 0) {
             let latestPastKey = pastKeys[pastKeys.length - 1];
             return allWeeksData[latestPastKey].funds || [];
         }
-        // Fallback
         if (keys.length > 0) {
             return allWeeksData[keys[keys.length - 1]].funds || [];
         }
         return [];
     }
 
-    // [BẮT ĐẦU SỬA: Hàm saveCurrentWeekLocally và loadWeek]
-    // TÌM LẠI DANH SÁCH TÊN NGÂN HÀNG CỦA TUẦN GẦN NHẤT TRƯỚC ĐÓ ĐỂ COPY SANG
     function getPrevWeekNHList(mondayDate) {
         let targetKey = getWeekKey(mondayDate);
         let keys = Object.keys(allWeeksData).sort();
@@ -1970,7 +2025,6 @@
             });
         });
 
-        // Lấy cấu hình của Ghi chú
         let notesState = {
             submit: document.querySelector('input[name="note-submit"]:checked')?.value || '',
             amount: document.querySelector('input[name="note-amount"]:checked')?.value || '',
@@ -1983,7 +2037,6 @@
             pctMax: document.getElementById('note-pct-max').value || '100'
         };
 
-        // Đọc dữ liệu chi tiết từ Modal Tiền Mặt và Ngân Hàng (NẾU ĐÃ RENDER)
         let tmList = [];
         document.querySelectorAll('#tbody-thu-nhap-tm tr').forEach(row => {
             let input = row.querySelector('.qty-tm');
@@ -2017,15 +2070,19 @@
             expenses: JSON.parse(JSON.stringify(expenseData)),
             funds: funds,
             notesState: notesState,
-            banGiao: banGiaoState, // Gán dữ liệu bàn giao vào object của tuần
+            banGiao: banGiaoState,
             printVersion: allWeeksData[currentWeekKey]?.printVersion || 0,
             lastPrintedDataHash: allWeeksData[currentWeekKey]?.lastPrintedDataHash || null
         };
     }
 
+    // 4. LOAD DỮ LIỆU TUẦN (CÓ FALLBACK TÌM ID CŨ VÀ LỌC NULL)
     function loadWeek(targetMonday) {
         let newKey = getWeekKey(targetMonday);
-        if (currentWeekKey && currentWeekKey !== newKey) {
+        // Backup: Tìm mã Tuần kiểu cũ lỡ Firebase đang lưu kiểu cũ
+        let fallbackKey = targetMonday.getFullYear() + '-' + String(getISOWeekNumber(targetMonday)).padStart(2, '0');
+
+        if (currentWeekKey && currentWeekKey !== newKey && currentWeekKey !== fallbackKey) {
             saveCurrentWeekLocally();
         }
 
@@ -2033,15 +2090,16 @@
         updateTimeData(targetMonday);
         ensureExpenseDataStructure();
 
-        let weekData = allWeeksData[newKey];
+        // Ưu tiên đọc key mới, nếu không có thì đọc key cũ
+        let weekData = allWeeksData[newKey] || allWeeksData[fallbackKey];
 
         if (weekData) {
             let loadedExp = weekData.expenses || {};
             daysArr.forEach(d => {
                 catsArr.forEach(c => {
                     let catData = loadedExp[d] && loadedExp[d][c];
-                    // Lọc bỏ null do Firebase tự sinh ra khi xóa phần tử mảng
                     let rawArr = catData ? (Array.isArray(catData) ? catData : Object.values(catData)) : [];
+                    // Lọc bỏ lỗi null
                     expenseData[d][c] = rawArr.filter(item => item !== null && typeof item === 'object').map(item => JSON.parse(JSON.stringify(item)));
                 });
             });
@@ -2057,12 +2115,10 @@
                 document.getElementById('input-thu-nhap-nh').value = weekData.banGiao.thuNhapNH || 0;
                 
                 let tmList = weekData.banGiao.thuNhapTMList || [];
-                let cleanTMList = (Array.isArray(tmList) ? tmList : Object.values(tmList)).filter(i => i !== null && typeof i === 'object');
-                renderThuNhapTMModal(cleanTMList);
+                renderThuNhapTMModal((Array.isArray(tmList) ? tmList : Object.values(tmList)).filter(i => i !== null));
                 
                 let nhList = weekData.banGiao.thuNhapNHList || [];
-                let cleanNHList = (Array.isArray(nhList) ? nhList : Object.values(nhList)).filter(i => i !== null && typeof i === 'object');
-                renderThuNhapNHModal(cleanNHList);
+                renderThuNhapNHModal((Array.isArray(nhList) ? nhList : Object.values(nhList)).filter(i => i !== null));
             } else {
                 document.getElementById('input-tien-mat').value = 0;
                 document.getElementById('input-ngan-hang').value = 0;
@@ -2144,6 +2200,7 @@
         updateWeeklySummary(); 
         scheduleSave();
     }
+// [KẾT THÚC SỬA]
     function updateTimeData(monday) {
         document.getElementById("display-tu-ngay").textContent = formatDisplayDate(monday);
         let sunday = new Date(monday);
