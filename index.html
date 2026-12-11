@@ -2314,6 +2314,7 @@
         updateWeeklySummary(); 
         scheduleSave();
         syncBalanceFromKiemToan(true, targetMonday);
+        syncFundsFromKiemToan(true, targetMonday);
     }
 
     function updateTimeData(monday) {
@@ -3778,8 +3779,7 @@
         }
         if (noteEl) noteEl.innerText = noteText;
     }
-
-    async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
+async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
         if (!activeUserPhone) {
             if (!isAuto) alert("Vui lòng đăng nhập trước!");
             return;
@@ -3797,41 +3797,35 @@
                     targetMon = getMonday(getGMT7Date());
                 }
             }
-            let mondayStr = formatToInputDate(targetMon);
+
+            // Tính đúng ngày liền trước ngày bắt đầu tuần (Chúa nhật tuần trước)
+            let prevDay = new Date(targetMon);
+            prevDay.setDate(targetMon.getDate() - 1);
+            let prevDayStr = formatToInputDate(prevDay);
+            let prevDayVN = formatDisplayDate(prevDay);
 
             let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + "/data.json", { cache: "no-store" });
             let ktData = await res.json();
 
-            if (!ktData) {
-                setBanGiaoLockState(false, "* Chưa có dữ liệu bên Kiểm Toán — bạn có thể nhập tay.");
-                if (!isAuto) alert("Không tìm thấy dữ liệu bên Phần Mềm Kiểm Toán. Bạn có thể tự nhập tay!");
-                return;
-            }
-
-            // Chỉ lấy ngày kiểm toán gần nhất TRƯỚC tuần kế hoạch (bàn giao tuần trước) và có dữ liệu TM hoặc NH
-            let validDates = Object.keys(ktData)
-                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < mondayStr)
-                .filter(d => {
-                    let dayObj = ktData[d];
-                    if (!dayObj) return false;
-                    let hasTM = Array.isArray(dayObj.tm) && dayObj.tm.some(v => v !== "" && v !== null && v !== undefined);
-                    let hasNH = Array.isArray(dayObj.nh) && dayObj.nh.some(x => x && x.v !== "" && x.v !== null && x.v !== undefined);
-                    return hasTM || hasNH;
-                })
-                .sort()
-                .reverse();
-
-            if (validDates.length === 0) {
-                setBanGiaoLockState(false, "* Không có dữ liệu Kiểm Toán trước tuần này — bạn có thể nhập tay.");
+            if (!ktData || !ktData[prevDayStr]) {
+                setBanGiaoLockState(false, `* Chưa có dữ liệu Kiểm Toán ngày ${prevDayVN} — bạn có thể nhập tay.`);
                 if (!isAuto) {
-                    setStatus("(Chưa có dữ liệu tuần trước)", "#7f8c8d");
-                    alert("Chưa có dữ liệu Kiểm Toán trước ngày " + formatDisplayDate(targetMon) + ". Bạn có thể tự nhập tay!");
+                    setStatus("(Chưa có dữ liệu ngày " + prevDayVN + ")", "#7f8c8d");
+                    alert(`Chưa có dữ liệu Kiểm Toán ngày ${prevDayVN} (liền trước tuần này). Bạn có thể tự nhập tay!`);
                 }
                 return;
             }
 
-            let latestDate = validDates[0];
-            let dayData = ktData[latestDate] || {};
+            let dayData = ktData[prevDayStr];
+            let hasTM = Array.isArray(dayData.tm) && dayData.tm.some(v => v !== "" && v !== null && v !== undefined);
+            let hasNH = Array.isArray(dayData.nh) && dayData.nh.some(x => x && x.v !== "" && x.v !== null && x.v !== undefined);
+
+            if (!hasTM && !hasNH) {
+                setBanGiaoLockState(false, `* Ngày ${prevDayVN} chưa có số dư TM/NH — bạn có thể nhập tay.`);
+                if (!isAuto) alert(`Dữ liệu ngày ${prevDayVN} chưa có Tiền mặt hoặc Ngân hàng. Bạn có thể tự nhập tay!`);
+                return;
+            }
+
             let tTM = 0;
             denominations.forEach((m, i) => {
                 let qty = parseInt(dayData.tm && dayData.tm[i]) || 0;
@@ -3839,18 +3833,15 @@
             });
             let tNH = (dayData.nh || []).reduce((s, x) => s + (parseInt(String(x.v || 0).replace(/\D/g, '')) || 0), 0);
 
-            let parts = latestDate.split('-');
-            let vnDateStr = `${parts[2]}/${parts[1]}/${parts[0]}`;
-
             document.getElementById('input-tien-mat').value = tTM.toLocaleString('en-US');
             document.getElementById('input-ngan-hang').value = tNH.toLocaleString('en-US');
-            setBanGiaoLockState(true, `🔒 Tự động khóa theo dữ liệu Kiểm Toán ngày ${vnDateStr}`);
+            setBanGiaoLockState(true, `🔒 Tự động khóa theo dữ liệu Kiểm Toán ngày ${prevDayVN}`);
             tinhTongBanGiao();
             scheduleSave();
             setStatus("(Đã đồng bộ từ Kiểm Toán)", "#2ecc71");
 
             if (!isAuto) {
-                alert(`Đã cập nhật & khóa số dư theo Kiểm Toán ngày ${vnDateStr}:\n- Tiền mặt: ${formatVND(tTM)}\n- Ngân hàng: ${formatVND(tNH)}`);
+                alert(`Đã cập nhật & khóa số dư theo Kiểm Toán ngày ${prevDayVN}:\n- Tiền mặt: ${formatVND(tTM)}\n- Ngân hàng: ${formatVND(tNH)}`);
             }
         } catch (e) {
             console.error(e);
@@ -3861,21 +3852,48 @@
             }
         }
     }
-    // 3. Đồng bộ danh sách tên Quỹ từ Kiểm Toán sang Bảng Hệ Số Nộp Quỹ
-    async function syncFundsFromKiemToan() {
-        if (!activeUserPhone) return alert("Vui lòng đăng nhập trước!");
+
+    // 3. Tự động đồng bộ danh sách tên Quỹ từ Kiểm Toán theo ngày trước ngày bắt đầu tuần
+    async function syncFundsFromKiemToan(isAuto = false, mondayDateObj = null) {
+        if (!activeUserPhone) {
+            if (!isAuto) alert("Vui lòng đăng nhập trước!");
+            return;
+        }
         try {
-            setStatus("(Đang tải danh sách Quỹ...)", "#8e44ad");
+            if (!isAuto) setStatus("(Đang tải danh sách Quỹ...)", "#8e44ad");
+
+            let targetMon = mondayDateObj;
+            if (!targetMon) {
+                let tuNgayVal = document.getElementById('input-tu-ngay').value;
+                if (tuNgayVal) {
+                    let p = tuNgayVal.split('-');
+                    targetMon = getMonday(new Date(p[0], p[1] - 1, p[2]));
+                } else {
+                    targetMon = getMonday(getGMT7Date());
+                }
+            }
+            let mondayStr = formatToInputDate(targetMon);
+
             let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + "/data.json", { cache: "no-store" });
             let ktData = await res.json();
-            if (!ktData) return alert("Không tìm thấy dữ liệu bên Kiểm Toán!");
+            if (!ktData) {
+                if (!isAuto) alert("Không tìm thấy dữ liệu bên Kiểm Toán!");
+                return;
+            }
 
-            let dates = Object.keys(ktData).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
-            if (dates.length === 0) return alert("Bên Kiểm Toán chưa có dữ liệu quỹ!");
+            // Lấy ngày gần nhất TRƯỚC ngày bắt đầu tuần có dữ liệu quỹ
+            let dates = Object.keys(ktData)
+                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < mondayStr)
+                .filter(d => ktData[d] && Array.isArray(ktData[d].quy) && ktData[d].quy.length > 0)
+                .sort()
+                .reverse();
 
-            let ktFunds = (ktData[dates[0]] && ktData[dates[0]].quy) ? ktData[dates[0]].quy : [];
-            if (ktFunds.length === 0) return alert("Không có quỹ nào trong ngày gần nhất bên Kiểm Toán!");
+            if (dates.length === 0) {
+                if (!isAuto) alert("Không có dữ liệu quỹ nào trước ngày " + formatDisplayDate(targetMon) + "!");
+                return;
+            }
 
+            let ktFunds = ktData[dates[0]].quy;
             let currentFunds = [];
             document.querySelectorAll('#fund-table-body tr').forEach(row => {
                 currentFunds.push({
@@ -3904,22 +3922,20 @@
             });
 
             if (addedCount > 0) {
-                let targetMonday = getMonday(new Date(document.getElementById('input-tu-ngay').value));
-                renderFundTable(currentFunds, targetMonday);
+                renderFundTable(currentFunds, targetMon);
                 updateNoteFundDropdown();
                 renderNoteDisplay();
                 scheduleSave();
-                alert(`Đã thêm ${addedCount} quỹ mới từ Phần Mềm Kiểm Toán!`);
-            } else {
+                if (!isAuto) alert(`Đã thêm ${addedCount} quỹ mới từ Phần Mềm Kiểm Toán!`);
+            } else if (!isAuto) {
                 alert("Tất cả các quỹ bên Kiểm Toán đều đã có trong bảng!");
             }
-            setStatus("(Đã đồng bộ)", "#2ecc71");
+            if (!isAuto) setStatus("(Đã đồng bộ)", "#2ecc71");
         } catch (e) {
             console.error(e);
-            alert("Lỗi đồng bộ quỹ từ Kiểm Toán!");
+            if (!isAuto) alert("Lỗi đồng bộ quỹ từ Kiểm Toán!");
         }
     }
-
     // 4. Tự động đăng nhập khi mở nhanh từ Kiểm Toán sang
     (async function checkAutoSSOFromKiemToan() {
         if (!window.location.hash.startsWith("#sso=")) return;
