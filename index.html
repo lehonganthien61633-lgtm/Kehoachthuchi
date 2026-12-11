@@ -740,12 +740,13 @@
             <input type="text" id="input-thang-nam" readonly style="width: 250px;">
         </div>
     </div>
-
     <div id="module-chi-tieu-tuan" class="module">
         <h2 class="module-title">Nội Dung Chi Tuần</h2>
+        <div style="text-align: right; margin-bottom: 15px;">
+            <button type="button" class="btn-add-row" style="margin-top: 0; background-color: #2980b9;" onclick="openMultiExpenseModal()">+ Thêm chi tiêu cho nhiều ngày</button>
+        </div>
         <div id="tuan-container"></div>
     </div>
-
     <div id="module-site-2" class="module">
         <h2 class="module-title">Bảng Hệ Số Nộp Quỹ</h2>
         <div style="margin-bottom: 15px; text-align: right;">
@@ -970,7 +971,65 @@
         <button id="btn-save-expense" class="btn-save">Hoàn thành</button>
     </div>
 </div>
+<!-- [BẮT ĐẦU THÊM: Modal thêm chi phí cho nhiều ngày] -->
+<div id="modal-multi-expense" class="modal" style="z-index: 25;">
+    <div class="modal-content">
+        <span class="close" onclick="closeMultiExpenseModal()">&times;</span>
+        <h2 class="module-title" style="border-bottom:none; margin-bottom:10px; font-size:1.5em;">Thêm Chi Phí Cho Nhiều Ngày</h2>
+        
+        <div style="background: #f8f9fa; padding: 12px 15px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 15px;">
+            <div style="margin-bottom: 10px;">
+                <label style="font-weight: bold; margin-right: 10px;">Chọn danh mục chi:</label>
+                <select id="multi-cat-select" onchange="currentCat = this.value;" style="padding: 6px 10px; font-family: inherit; font-size: 15px; border: 1px solid #aaa; border-radius: 4px;">
+                    <option value="ansang">Ăn sáng</option>
+                    <option value="antrua">Ăn trưa</option>
+                    <option value="antoi">Ăn tối</option>
+                    <option value="dichuyen">Di chuyển</option>
+                    <option value="tietkiem">Tiết kiệm</option>
+                    <option value="khac">Khác</option>
+                </select>
+            </div>
+            <div>
+                <div style="font-weight: bold; margin-bottom: 6px;">
+                    Chọn các ngày áp dụng:
+                    <label style="font-weight: normal; margin-left: 15px; cursor: pointer; color: #2980b9;">
+                        <input type="checkbox" id="multi-day-all" onchange="toggleAllMultiDays(this)"> Chọn tất cả
+                    </label>
+                </div>
+                <div id="multi-days-checkboxes" style="display: flex; flex-wrap: wrap; gap: 15px;">
+                    <label style="cursor: pointer;"><input type="checkbox" class="multi-day-cb" value="thu-2"> Thứ 2</label>
+                    <label style="cursor: pointer;"><input type="checkbox" class="multi-day-cb" value="thu-3"> Thứ 3</label>
+                    <label style="cursor: pointer;"><input type="checkbox" class="multi-day-cb" value="thu-4"> Thứ 4</label>
+                    <label style="cursor: pointer;"><input type="checkbox" class="multi-day-cb" value="thu-5"> Thứ 5</label>
+                    <label style="cursor: pointer;"><input type="checkbox" class="multi-day-cb" value="thu-6"> Thứ 6</label>
+                    <label style="cursor: pointer;"><input type="checkbox" class="multi-day-cb" value="thu-7"> Thứ 7</label>
+                    <label style="cursor: pointer;"><input type="checkbox" class="multi-day-cb" value="chua-nhat"> Chúa nhật</label>
+                </div>
+            </div>
+        </div>
 
+        <table class="modal-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 5%;">Mẫu</th>
+                    <th style="width: 25%;">Nội dung chi</th>
+                    <th style="width: 20%;">Đối tượng chi</th>
+                    <th style="width: 15%;">Giá tiền (VNĐ)</th>
+                    <th style="width: 10%;">SL</th>
+                    <th style="width: 15%;">Thành tiền</th>
+                    <th style="width: 5%;">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="modal-multi-expense-tbody">
+            </tbody>
+        </table>
+        <button type="button" class="btn-add-row" onclick="addMultiModalRow()">+ Thêm dòng</button>
+        <button type="button" class="btn-sample" onclick="targetRowForSample=null; openSampleModal()">Chỉnh sửa mẫu gốc</button>
+        <button type="button" class="btn-save" onclick="saveMultiExpense()">Thêm vào các ngày đã chọn</button>
+    </div>
+</div>
+<!-- [KẾT THÚC THÊM] -->
 <div id="modal-select-sample" class="modal" style="z-index: 35;">
     <div class="modal-content">
         <span class="close" onclick="closeSampleSelectModal()">&times;</span>
@@ -2841,7 +2900,139 @@
         let total = catsArr.reduce((sum, cat) => sum + expenseData[day][cat].reduce((s, i) => s + (Number(i.total) || 0), 0), 0);
         document.getElementById(`tong-chi-${day}`).innerText = formatVND(total);
     }
+    // [BẮT ĐẦU THÊM: Logic thêm chi phí cho nhiều ngày]
+    function openMultiExpenseModal() {
+        document.getElementById('multi-day-all').checked = false;
+        document.querySelectorAll('.multi-day-cb').forEach(cb => cb.checked = false);
+        
+        let catSelect = document.getElementById('multi-cat-select');
+        currentCat = catSelect.value;
 
+        let tbody = document.getElementById('modal-multi-expense-tbody');
+        tbody.innerHTML = '';
+        addMultiModalRow();
+        document.getElementById('modal-multi-expense').style.display = 'block';
+    }
+
+    function closeMultiExpenseModal() {
+        document.getElementById('modal-multi-expense').style.display = 'none';
+    }
+
+    function toggleAllMultiDays(source) {
+        document.querySelectorAll('.multi-day-cb').forEach(cb => {
+            cb.checked = source.checked;
+        });
+    }
+
+    function openSampleForMultiRow(btn) {
+        currentCat = document.getElementById('multi-cat-select').value;
+        openSampleForThisRow(btn);
+    }
+
+    function addMultiModalRow() {
+        let tbody = document.getElementById('modal-multi-expense-tbody');
+        let tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="stt-cell-multi"></td>
+            <td><button type="button" class="btn-add" style="width:20px;height:20px;font-size:16px;line-height:18px;margin:0;" onclick="openSampleForMultiRow(this)">+</button></td>
+            <td><input type="text" class="inp-nd" value="" placeholder="Nội dung"></td>
+            <td><input type="text" class="inp-dt" value="" placeholder="Đối tượng"></td>
+            <td><input type="text" class="inp-gia" value="" placeholder="Bắt buộc"></td>
+            <td><input type="number" min="1" class="inp-sl" value="1"></td>
+            <td class="cell-thanh-tien" style="font-weight:bold;">0 đ</td>
+            <td><button type="button" class="btn-remove-row" onclick="removeMultiModalRow(this)">X</button></td>
+        `;
+        tbody.appendChild(tr);
+
+        tr.querySelector('.inp-gia').addEventListener('input', function() { dinhDangDauPhay(this); calcRowTotal(tr); });
+        tr.querySelector('.inp-sl').addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9]/g, '');
+            if (this.value.startsWith('0')) {
+                this.value = this.value.replace(/^0+/, '');
+            }
+            calcRowTotal(tr);
+        });
+        tr.setAttribute('data-total', 0);
+        updateMultiModalSTT();
+    }
+
+    function removeMultiModalRow(btn) {
+        btn.closest('tr').remove();
+        updateMultiModalSTT();
+    }
+
+    function updateMultiModalSTT() {
+        document.querySelectorAll('#modal-multi-expense-tbody tr').forEach((row, i) => {
+            row.querySelector('.stt-cell-multi').innerText = i + 1;
+        });
+    }
+
+    function saveMultiExpense() {
+        let selectedDays = Array.from(document.querySelectorAll('.multi-day-cb:checked')).map(cb => cb.value);
+        if (selectedDays.length === 0) {
+            alert("Vui lòng chọn ít nhất 1 ngày để áp dụng!");
+            return;
+        }
+
+        let targetCat = document.getElementById('multi-cat-select').value;
+        let itemsToAdd = [];
+        let hasError = false;
+
+        document.querySelectorAll('#modal-multi-expense-tbody tr').forEach(row => {
+            let nd = row.querySelector('.inp-nd').value.trim();
+            let dt = row.querySelector('.inp-dt').value.trim();
+            let giaStr = row.querySelector('.inp-gia').value.trim();
+            let gia = parseFloat(giaStr.replace(/,/g, '')) || 0;
+            let sl = parseFloat(row.querySelector('.inp-sl').value) || 0;
+
+            let roNd = row.querySelector('.inp-nd').hasAttribute('readonly');
+            let roDt = row.querySelector('.inp-dt').hasAttribute('readonly');
+            let roGia = row.querySelector('.inp-gia').hasAttribute('readonly');
+
+            if (nd !== '' && (gia <= 0 || sl <= 0)) hasError = true;
+            if (nd !== '' || dt !== '' || giaStr !== '') {
+                if (gia > 0 && sl > 0) {
+                    itemsToAdd.push({
+                        nd,
+                        dt,
+                        gia: giaStr,
+                        sl,
+                        total: gia * sl,
+                        roNd,
+                        roDt,
+                        roGia,
+                        isFund: false,
+                        fundUniqueId: null
+                    });
+                }
+            }
+        });
+
+        if (hasError) {
+            alert("Giá và SL phải lớn hơn 0!");
+            return;
+        }
+        if (itemsToAdd.length === 0) {
+            alert("Vui lòng nhập ít nhất 1 khoản chi hợp lệ!");
+            return;
+        }
+
+        ensureExpenseDataStructure();
+
+        // Nối thêm (không ghi đè) các khoản chi mới vào từng ngày đã chọn
+        selectedDays.forEach(day => {
+            itemsToAdd.forEach(item => {
+                expenseData[day][targetCat].push(JSON.parse(JSON.stringify(item)));
+            });
+            renderMainCategory(day, targetCat);
+            updateDayTotals(day);
+        });
+
+        updateWeeklySummary();
+        scheduleSave();
+        closeMultiExpenseModal();
+    }
+    // [KẾT THÚC THÊM]
     // ============================================ LỆNH IN KẾ HOẠCH ============================================ //
     function generateASCIICode(length) {
         const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
