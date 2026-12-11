@@ -714,7 +714,8 @@
     <div id="module-ban-giao" class="module active">
         <h2 class="module-title">Bàn Giao Tuần Trước</h2>
         <div style="text-align: center; margin-bottom: 18px;">
-            <button type="button" class="btn-sample" style="margin: 0; background-color: #8e44ad;" onclick="syncBalanceFromKiemToan()">🔄 Lấy số dư Tiền mặt & Ngân hàng từ Kiểm Toán</button>
+            <button type="button" class="btn-sample" style="margin: 0; background-color: #8e44ad;" onclick="syncBalanceFromKiemToan(false)">🔄 Cập nhật số dư từ Kiểm Toán</button>
+            <div id="kt-sync-note" style="font-size: 13px; color: #666; font-style: italic; margin-top: 6px;"></div>
         </div>
         <div class="form-group">
             <label>Tiền mặt (VNĐ):</label>
@@ -2310,9 +2311,9 @@
             catsArr.forEach(c => renderMainCategory(d, c));
             updateDayTotals(d);
         });
-        
         updateWeeklySummary(); 
         scheduleSave();
+        syncBalanceFromKiemToan(true, targetMonday);
     }
 
     function updateTimeData(monday) {
@@ -3758,26 +3759,78 @@
         let token = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
         window.open(KIEMTOAN_APP_URL + "#sso=" + encodeURIComponent(token), '_blank');
     }
+// 2. Tự động lấy số dư Tiền mặt & Ngân hàng từ Kiểm Toán (có dữ liệu -> tự điền & khóa; không có -> mở cho nhập)
+    function setBanGiaoLockState(isLocked, noteText = "") {
+        const tmEl = document.getElementById('input-tien-mat');
+        const nhEl = document.getElementById('input-ngan-hang');
+        const noteEl = document.getElementById('kt-sync-note');
 
-    // 2. Lấy số dư Tiền mặt & Ngân hàng mới nhất từ Kiểm Toán điền vào Bàn giao tuần trước
-    async function syncBalanceFromKiemToan() {
-        if (!activeUserPhone) return alert("Vui lòng đăng nhập trước!");
+        if (isLocked) {
+            tmEl.setAttribute('readonly', true);
+            tmEl.classList.add('readonly-input');
+            nhEl.setAttribute('readonly', true);
+            nhEl.classList.add('readonly-input');
+        } else {
+            tmEl.removeAttribute('readonly');
+            tmEl.classList.remove('readonly-input');
+            nhEl.removeAttribute('readonly');
+            nhEl.classList.remove('readonly-input');
+        }
+        if (noteEl) noteEl.innerText = noteText;
+    }
+
+    async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
+        if (!activeUserPhone) {
+            if (!isAuto) alert("Vui lòng đăng nhập trước!");
+            return;
+        }
         try {
-            setStatus("(Đang lấy dữ liệu từ Kiểm Toán...)", "#8e44ad");
+            if (!isAuto) setStatus("(Đang kiểm tra dữ liệu Kiểm Toán...)", "#8e44ad");
+
+            let targetMon = mondayDateObj;
+            if (!targetMon) {
+                let tuNgayVal = document.getElementById('input-tu-ngay').value;
+                if (tuNgayVal) {
+                    let p = tuNgayVal.split('-');
+                    targetMon = getMonday(new Date(p[0], p[1] - 1, p[2]));
+                } else {
+                    targetMon = getMonday(getGMT7Date());
+                }
+            }
+            let mondayStr = formatToInputDate(targetMon);
+
             let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + "/data.json", { cache: "no-store" });
             let ktData = await res.json();
+
             if (!ktData) {
-                setStatus("(Không có dữ liệu Kiểm Toán)", "#e74c3c");
-                return alert("Không tìm thấy dữ liệu của tài khoản " + activeUserPhone + " bên Phần Mềm Kiểm Toán!");
+                setBanGiaoLockState(false, "* Chưa có dữ liệu bên Kiểm Toán — bạn có thể nhập tay.");
+                if (!isAuto) alert("Không tìm thấy dữ liệu bên Phần Mềm Kiểm Toán. Bạn có thể tự nhập tay!");
+                return;
             }
 
-            let dates = Object.keys(ktData).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
-            if (dates.length === 0) {
-                setStatus("(Chưa có ngày kiểm kê)", "#e74c3c");
-                return alert("Bên Phần Mềm Kiểm Toán chưa có ngày kiểm kê nào!");
+            // Chỉ lấy ngày kiểm toán gần nhất TRƯỚC tuần kế hoạch (bàn giao tuần trước) và có dữ liệu TM hoặc NH
+            let validDates = Object.keys(ktData)
+                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < mondayStr)
+                .filter(d => {
+                    let dayObj = ktData[d];
+                    if (!dayObj) return false;
+                    let hasTM = Array.isArray(dayObj.tm) && dayObj.tm.some(v => v !== "" && v !== null && v !== undefined);
+                    let hasNH = Array.isArray(dayObj.nh) && dayObj.nh.some(x => x && x.v !== "" && x.v !== null && x.v !== undefined);
+                    return hasTM || hasNH;
+                })
+                .sort()
+                .reverse();
+
+            if (validDates.length === 0) {
+                setBanGiaoLockState(false, "* Không có dữ liệu Kiểm Toán trước tuần này — bạn có thể nhập tay.");
+                if (!isAuto) {
+                    setStatus("(Chưa có dữ liệu tuần trước)", "#7f8c8d");
+                    alert("Chưa có dữ liệu Kiểm Toán trước ngày " + formatDisplayDate(targetMon) + ". Bạn có thể tự nhập tay!");
+                }
+                return;
             }
 
-            let latestDate = dates[0];
+            let latestDate = validDates[0];
             let dayData = ktData[latestDate] || {};
             let tTM = 0;
             denominations.forEach((m, i) => {
@@ -3789,22 +3842,25 @@
             let parts = latestDate.split('-');
             let vnDateStr = `${parts[2]}/${parts[1]}/${parts[0]}`;
 
-            if (confirm(`Dữ liệu mới nhất bên Kiểm Toán (ngày ${vnDateStr}):\n- Tiền mặt: ${formatVND(tTM)}\n- Ngân hàng: ${formatVND(tNH)}\n\nBạn có muốn cập nhật vào mục Bàn Giao Tuần Trước không?`)) {
-                document.getElementById('input-tien-mat').value = tTM.toLocaleString('en-US');
-                document.getElementById('input-ngan-hang').value = tNH.toLocaleString('en-US');
-                tinhTongBanGiao();
-                scheduleSave();
-                setStatus("(Đã đồng bộ từ Kiểm Toán)", "#2ecc71");
-            } else {
-                setStatus("(Đã hủy đồng bộ)", "#7f8c8d");
+            document.getElementById('input-tien-mat').value = tTM.toLocaleString('en-US');
+            document.getElementById('input-ngan-hang').value = tNH.toLocaleString('en-US');
+            setBanGiaoLockState(true, `🔒 Tự động khóa theo dữ liệu Kiểm Toán ngày ${vnDateStr}`);
+            tinhTongBanGiao();
+            scheduleSave();
+            setStatus("(Đã đồng bộ từ Kiểm Toán)", "#2ecc71");
+
+            if (!isAuto) {
+                alert(`Đã cập nhật & khóa số dư theo Kiểm Toán ngày ${vnDateStr}:\n- Tiền mặt: ${formatVND(tTM)}\n- Ngân hàng: ${formatVND(tNH)}`);
             }
         } catch (e) {
             console.error(e);
-            setStatus("(Lỗi kết nối Kiểm Toán)", "#e74c3c");
-            alert("Lỗi khi kết nối tới dữ liệu Kiểm Toán!");
+            setBanGiaoLockState(false, "* Lỗi kết nối Kiểm Toán — tạm mở cho nhập tay.");
+            if (!isAuto) {
+                setStatus("(Lỗi kết nối Kiểm Toán)", "#e74c3c");
+                alert("Lỗi khi kết nối tới dữ liệu Kiểm Toán!");
+            }
         }
     }
-
     // 3. Đồng bộ danh sách tên Quỹ từ Kiểm Toán sang Bảng Hệ Số Nộp Quỹ
     async function syncFundsFromKiemToan() {
         if (!activeUserPhone) return alert("Vui lòng đăng nhập trước!");
