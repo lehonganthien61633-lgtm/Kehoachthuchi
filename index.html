@@ -667,6 +667,7 @@
                 <a onclick="switchModule('module-in-an'); renderPrintHistory();"><span style="color:var(--info); font-weight:bold;">🖨️ In Kế Hoạch</span></a>
                 <a id="nav-admin" onclick="switchModule('module-admin'); renderAdminPanel();" style="display:none; color:#e74c3c; border-top: 1px solid #ccc; font-weight: bold;">🛡️ Quản Trị Hệ Thống</a>
                 <a onclick="openChangePassModal()" style="color:#0056b3; border-top: 1px dashed #ccc; font-weight: bold;">🔑 Đổi Mật Khẩu</a>
+                <a onclick="quickOpenKiemToan()" style="color:#8e44ad; border-top: 1px dashed #ccc; font-weight: bold;">⚡ Mở Phần Mềm Kiểm Toán</a>
                 <a onclick="handleLogout()" style="color:#e74c3c; border-top: 1px solid #ccc; font-weight: bold;">🚪 Đăng Xuất</a>
             </div>
         </div>
@@ -712,6 +713,9 @@
 <div class="container">
     <div id="module-ban-giao" class="module active">
         <h2 class="module-title">Bàn Giao Tuần Trước</h2>
+        <div style="text-align: center; margin-bottom: 18px;">
+            <button type="button" class="btn-sample" style="margin: 0; background-color: #8e44ad;" onclick="syncBalanceFromKiemToan()">🔄 Lấy số dư Tiền mặt & Ngân hàng từ Kiểm Toán</button>
+        </div>
         <div class="form-group">
             <label>Tiền mặt (VNĐ):</label>
             <input type="text" id="input-tien-mat" value="0">
@@ -803,6 +807,7 @@
         <h2 class="module-title">Bảng Hệ Số Nộp Quỹ</h2>
         <div style="margin-bottom: 15px; text-align: right;">
             <button class="btn-sample" style="margin-left: 0;" onclick="openFundManager()">Quản lý quỹ</button>
+            <button class="btn-sample" style="background-color: #8e44ad;" onclick="syncFundsFromKiemToan()">🔄 Đồng bộ Quỹ từ Kiểm Toán</button>
         </div>
         <table class="modal-table">
             <thead>
@@ -3739,6 +3744,146 @@
         document.querySelectorAll('#module-ghi-chu input[type="radio"]').forEach(cb => cb.addEventListener('change', scheduleSave));
         document.querySelectorAll('#module-ghi-chu .note-input').forEach(inp => inp.addEventListener('input', scheduleSave));
     };
+    // [BẮT ĐẦU THÊM: Liên kết & Đồng bộ dữ liệu với Phần Mềm Kiểm Toán]
+    const KIEMTOAN_APP_URL = "https://thientruongdev.click/kiemtoan/"; // Đổi thành link trang Kiểm Toán của bạn
+    const KIEMTOAN_DB_BASE = "https://kiemtoan-4429c-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/";
+
+    // 1. Chuyển nhanh sang Kiểm Toán (Tự động đăng nhập không cần nhập lại mật khẩu)
+    function quickOpenKiemToan() {
+        if (!activeUserPhone || !systemUsers[activeUserPhone]) {
+            window.open(KIEMTOAN_APP_URL, '_blank');
+            return;
+        }
+        let payload = { p: activeUserPhone, pw: systemUsers[activeUserPhone].password };
+        let token = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        window.open(KIEMTOAN_APP_URL + "#sso=" + encodeURIComponent(token), '_blank');
+    }
+
+    // 2. Lấy số dư Tiền mặt & Ngân hàng mới nhất từ Kiểm Toán điền vào Bàn giao tuần trước
+    async function syncBalanceFromKiemToan() {
+        if (!activeUserPhone) return alert("Vui lòng đăng nhập trước!");
+        try {
+            setStatus("(Đang lấy dữ liệu từ Kiểm Toán...)", "#8e44ad");
+            let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + "/data.json", { cache: "no-store" });
+            let ktData = await res.json();
+            if (!ktData) {
+                setStatus("(Không có dữ liệu Kiểm Toán)", "#e74c3c");
+                return alert("Không tìm thấy dữ liệu của tài khoản " + activeUserPhone + " bên Phần Mềm Kiểm Toán!");
+            }
+
+            let dates = Object.keys(ktData).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
+            if (dates.length === 0) {
+                setStatus("(Chưa có ngày kiểm kê)", "#e74c3c");
+                return alert("Bên Phần Mềm Kiểm Toán chưa có ngày kiểm kê nào!");
+            }
+
+            let latestDate = dates[0];
+            let dayData = ktData[latestDate] || {};
+            let tTM = 0;
+            denominations.forEach((m, i) => {
+                let qty = parseInt(dayData.tm && dayData.tm[i]) || 0;
+                tTM += qty * m;
+            });
+            let tNH = (dayData.nh || []).reduce((s, x) => s + (parseInt(String(x.v || 0).replace(/\D/g, '')) || 0), 0);
+
+            let parts = latestDate.split('-');
+            let vnDateStr = `${parts[2]}/${parts[1]}/${parts[0]}`;
+
+            if (confirm(`Dữ liệu mới nhất bên Kiểm Toán (ngày ${vnDateStr}):\n- Tiền mặt: ${formatVND(tTM)}\n- Ngân hàng: ${formatVND(tNH)}\n\nBạn có muốn cập nhật vào mục Bàn Giao Tuần Trước không?`)) {
+                document.getElementById('input-tien-mat').value = tTM.toLocaleString('en-US');
+                document.getElementById('input-ngan-hang').value = tNH.toLocaleString('en-US');
+                tinhTongBanGiao();
+                scheduleSave();
+                setStatus("(Đã đồng bộ từ Kiểm Toán)", "#2ecc71");
+            } else {
+                setStatus("(Đã hủy đồng bộ)", "#7f8c8d");
+            }
+        } catch (e) {
+            console.error(e);
+            setStatus("(Lỗi kết nối Kiểm Toán)", "#e74c3c");
+            alert("Lỗi khi kết nối tới dữ liệu Kiểm Toán!");
+        }
+    }
+
+    // 3. Đồng bộ danh sách tên Quỹ từ Kiểm Toán sang Bảng Hệ Số Nộp Quỹ
+    async function syncFundsFromKiemToan() {
+        if (!activeUserPhone) return alert("Vui lòng đăng nhập trước!");
+        try {
+            setStatus("(Đang tải danh sách Quỹ...)", "#8e44ad");
+            let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + "/data.json", { cache: "no-store" });
+            let ktData = await res.json();
+            if (!ktData) return alert("Không tìm thấy dữ liệu bên Kiểm Toán!");
+
+            let dates = Object.keys(ktData).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
+            if (dates.length === 0) return alert("Bên Kiểm Toán chưa có dữ liệu quỹ!");
+
+            let ktFunds = (ktData[dates[0]] && ktData[dates[0]].quy) ? ktData[dates[0]].quy : [];
+            if (ktFunds.length === 0) return alert("Không có quỹ nào trong ngày gần nhất bên Kiểm Toán!");
+
+            let currentFunds = [];
+            document.querySelectorAll('#fund-table-body tr').forEach(row => {
+                currentFunds.push({
+                    id: row.getAttribute('data-fund-id'),
+                    name: row.querySelector('.fund-name').value.trim(),
+                    target: row.querySelector('.fund-target').value.trim(),
+                    factor: row.querySelector('.fund-factor').value.trim(),
+                    day: row.querySelector('.fund-day').value
+                });
+            });
+
+            let addedCount = 0;
+            ktFunds.forEach((kf, idx) => {
+                let exists = currentFunds.some(cf => cf.name.toLowerCase() === (kf.name || '').trim().toLowerCase());
+                if (!exists && kf.name) {
+                    let storageStr = (kf.storages || []).map(s => s.name).join(', ');
+                    currentFunds.push({
+                        id: 'fund_' + Date.now() + '_' + idx,
+                        name: kf.name.trim(),
+                        target: storageStr || 'Quỹ Kiểm Toán',
+                        factor: '',
+                        day: ''
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                let targetMonday = getMonday(new Date(document.getElementById('input-tu-ngay').value));
+                renderFundTable(currentFunds, targetMonday);
+                updateNoteFundDropdown();
+                renderNoteDisplay();
+                scheduleSave();
+                alert(`Đã thêm ${addedCount} quỹ mới từ Phần Mềm Kiểm Toán!`);
+            } else {
+                alert("Tất cả các quỹ bên Kiểm Toán đều đã có trong bảng!");
+            }
+            setStatus("(Đã đồng bộ)", "#2ecc71");
+        } catch (e) {
+            console.error(e);
+            alert("Lỗi đồng bộ quỹ từ Kiểm Toán!");
+        }
+    }
+
+    // 4. Tự động đăng nhập khi mở nhanh từ Kiểm Toán sang
+    (async function checkAutoSSOFromKiemToan() {
+        if (!window.location.hash.startsWith("#sso=")) return;
+        try {
+            let token = decodeURIComponent(window.location.hash.substring(5));
+            let creds = JSON.parse(decodeURIComponent(escape(atob(token))));
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+
+            await loadAuthDB();
+            if (creds && creds.p && systemUsers[creds.p] && systemUsers[creds.p].password === creds.pw) {
+                document.getElementById('login-phone').value = creds.p;
+                document.getElementById('login-pass').value = creds.pw;
+                document.getElementById('login-captcha').value = currentCaptchaCode;
+                handleLogin();
+            }
+        } catch (e) {
+            console.error("SSO Error:", e);
+        }
+    })();
+    // [KẾT THÚC THÊM]
 </script>
 
 </body>
