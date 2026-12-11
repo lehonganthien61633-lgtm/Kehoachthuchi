@@ -679,8 +679,6 @@
             <label>Ngân hàng (VNĐ):</label>
             <input type="text" id="input-ngan-hang" value="0">
         </div>
-        
-        // [BẮT ĐẦU SỬA: Module Bàn Giao - Thu Nhập Dự Kiến]
         <h3 style="text-align: center; font-size: 16px; margin-top: 20px; border-bottom: 1px dashed #ccc; padding-bottom: 5px;">Thu Nhập Dự Kiến</h3>
         <div class="form-group">
             <label>Tiền mặt (VNĐ):</label>
@@ -690,7 +688,7 @@
             <label>Ngân hàng (VNĐ):</label>
             <input type="text" id="input-thu-nhap-nh" value="0" class="readonly-input" readonly onclick="openModalThuNhapNH()" style="cursor: pointer !important;" title="Bấm để nhập thu nhập qua ngân hàng">
         </div>
-// [KẾT THÚC SỬA]
+
 
         <div class="form-group" style="border-top: 1px solid #000; padding-top: 15px; margin-top: 25px;">
             <label>Tổng quỹ chi tiêu tuần này:</label>
@@ -1110,7 +1108,7 @@
         <button type="button" class="btn-save" onclick="confirmThuNhapNH()">Xác nhận</button>
     </div>
 </div>
-// [KẾT THÚC SỬA]
+
 </div>
 <script>
     // --- MODULE AUTH JAVASCRIPT (UPGRADED ENGINE) ---
@@ -1245,7 +1243,7 @@
             }
         } catch (e) {}
     }, 5000);
-// [KẾT THÚC SỬA]
+
 
     function generateCaptcha() {
         const canvas = document.getElementById('captchaCanvas');
@@ -1334,7 +1332,7 @@
         switchAuth('login');
         document.getElementById('login-phone').value = phone;
     }
-// [KẾT THÚC SỬA]
+
     function handleForgotPassword() {
         let phone = document.getElementById('forgot-phone').value.trim();
         let cccd = document.getElementById('forgot-cccd').value.trim();
@@ -1462,7 +1460,7 @@
             }, 500);
         }
     }
-// [KẾT THÚC SỬA]
+
 
     // --- LOGIC ACCOUNT & CCCD ---
     function loadAccountInfo() {
@@ -1613,7 +1611,7 @@
             alert("Đã xóa tài khoản thành công!");
         }
     }
-// [KẾT THÚC SỬA]
+
     
     loadAuthDB();
     generateCaptcha(); // Load captcha initially
@@ -2200,7 +2198,7 @@
         updateWeeklySummary(); 
         scheduleSave();
     }
-// [KẾT THÚC SỬA]
+
     function updateTimeData(monday) {
         document.getElementById("display-tu-ngay").textContent = formatDisplayDate(monday);
         let sunday = new Date(monday);
@@ -3467,7 +3465,7 @@
         scheduleSave(); // Kích hoạt lưu
         closeModalThuNhapNH();
     }
-// [KẾT THÚC SỬA]
+
     async function startOriginalApp() { 
         // 1. Calculate max valid date
         // ...
