@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="Logo.png">
+    <link rel="apple-touch-icon" href="Logo.png">
+    <meta name="apple-mobile-web-app-title" content="Kế Hoạch Chi Tiêu">
     <title>Kế Hoạch Chi Tiêu</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Libre+Barcode+128+Text&display=swap');
@@ -597,13 +600,6 @@
             <label>MẬT KHẨU</label>
             <input type="password" id="login-pass" placeholder="Nhập mật khẩu..." onkeydown="if(event.key === 'Enter') handleLogin()">
         </div>
-        <div class="form-group" style="margin-top: 15px;">
-            <label>MÃ XÁC NHẬN (CAPTCHA)</label>
-            <div style="display:flex; gap:10px; align-items:center;">
-                <input type="text" id="login-captcha" placeholder="Nhập mã bên cạnh..." style="flex:1;" onkeydown="if(event.key === 'Enter') handleLogin()">
-                <canvas id="captchaCanvas" width="120" height="45" onclick="generateCaptcha()" style="background:#fff; border-radius:8px; border:2px solid #e2e8f0; cursor:pointer;"></canvas>
-            </div>
-        </div>
         <div style="display:flex; justify-content:flex-end; margin-top:-5px; margin-bottom:25px;">
             <span style="color:#64748b; font-size:13px; font-weight:600; cursor:pointer; transition:0.3s;" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#64748b'" onclick="switchAuth('forgot')">Quên mật khẩu?</span>
         </div>
@@ -993,10 +989,12 @@
         </table>
     </div>
 </div>
-
-<div style="text-align: center; margin-top: 10px; padding: 20px; color: #333; width: 100%;">
+<div id="module-kiem-toan" class="module" style="width: 100%; height: calc(100vh - 58px); margin: 0; padding: 0;">
+    <iframe id="kiemtoan-iframe" src="about:blank" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
+</div>
+<div id="main-footer" style="text-align: center; margin-top: 10px; padding: 20px; color: #333; width: 100%;">
     <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
-        <img src="https://lh3.googleusercontent.com/d/17dh-SYcmGxXsFiFOvZihF8PgsM3vHEEV" alt="[LOGO]" style="height: 80px; display: inline-block;"> 
+        <img src="Logo.png" alt="[LOGO]" style="height: 80px; display: inline-block;"> 
         <span style="font-size: 16px; font-weight: bold; color: #1a1a1a;">Copyright © 2026 Thiên Trường Software. All rights reserved.</span>
     </div>
     <div style="max-width: 650px; margin: 15px auto 0; border-top: 1px solid #ccc; padding-top: 10px; font-size: 13px; color: #444; line-height: 1.6;">
@@ -1179,7 +1177,6 @@
         <button type="button" class="btn-save" style="background-color:#e74c3c;" onclick="confirmCancelPrint()">Xác nhận hủy</button>
     </div>
 </div>
-        // [BẮT ĐẦU SỬA: Thêm Modals Thu Nhập Dự Kiến]
 <div id="modal-thu-nhap-tm" class="modal" style="z-index: 65;">
     <div class="modal-content" style="max-width: 500px;">
         <span class="close" onclick="closeModalThuNhapTM()">×</span>
@@ -1228,45 +1225,18 @@
 
 </div>
 <script>
-    // --- MODULE AUTH JAVASCRIPT (UPGRADED ENGINE) ---
-    const AUTH_DB_URL = "https://kiemdem-b7042-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB.json"; 
+    const UNIFIED_FIREBASE = "https://chitieu-b3a31-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const AUTH_DB_URL = UNIFIED_FIREBASE + "/systemDB.json";
     let systemUsers = {};
     let activeUserPhone = null;
     let currentCaptchaCode = "";
-    
-    // [BẮT ĐẦU SỬA: Thêm helper đồng bộ Master DB]
-    let knownPendingReqs = []; 
+    let knownPendingReqs = [];
     let knownForgotPass = [];
 
-    // URL Master DB mới
-    const MASTER_DB_BASE = "https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB";
+    async function syncToMasterDB(phone) { /* Đã gộp chung 1 Firebase duy nhất */ }
+    async function removeFromMasterDB(phone) { /* Đã gộp chung 1 Firebase duy nhất */ }
 
-    async function syncToMasterDB(phone) {
-        if (!systemUsers[phone]) return;
-        try {
-            await fetch(MASTER_DB_BASE + "/users/" + phone + ".json", {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(systemUsers[phone])
-            });
-            console.log("✅ Đã ghi dữ liệu tài khoản lên Master DB: " + phone);
-        } catch (error) {
-            console.error("❌ Lỗi ghi Master DB:", error);
-        }
-    }
-
-    async function removeFromMasterDB(phone) {
-        try {
-            await fetch(MASTER_DB_BASE + "/users/" + phone + ".json", {
-                method: 'DELETE'
-            });
-            console.log("🗑️ Đã xóa khỏi Master DB: " + phone);
-        } catch (error) {
-            console.error("❌ Lỗi xóa Master DB:", error);
-        }
-    }
-
-    // Tự động đồng bộ và cảnh báo Real-time mỗi 5 giây
+    // Tự động đồng bộ và cảnh báo Real-time mỗi 5 giây trên 1 Firebase duy nhất
     setInterval(async () => {
         let checkPhone = activeUserPhone;
         if (!checkPhone) {
@@ -1276,40 +1246,19 @@
         if (!checkPhone) return;
 
         try {
-            let res = await fetch(AUTH_DB_URL);
+            let res = await fetch(AUTH_DB_URL, { cache: "no-store" });
             let data = await res.json();
-            
-            // Xử lý kiểm tra ưu tiên Master DB
-            let masterRes = await fetch("https://account-63e9a-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB.json");
-            let masterData = await masterRes.json();
-            let masterUsers = (masterData && masterData.users) ? masterData.users : {};
-
             if (data && data.users) {
-                let needLocalUpdate = false;
-                for (let ph in data.users) {
-                    // Ưu tiên xóa: Nếu đã được đồng bộ lên Master nhưng nay bị xóa khỏi Master, tự động xóa tài khoản ở Local
-                    if (data.users[ph].syncedToMaster && !masterUsers[ph]) {
-                        delete data.users[ph];
-                        needLocalUpdate = true;
-                        if (activeUserPhone === ph) {
-                            alert("⚠️ TÀI KHOẢN CỦA BẠN ĐÃ BỊ XÓA TỪ HỆ THỐNG QUẢN TRỊ MASTER! Phiên sẽ kết thúc.");
-                            handleLogoutSilent();
-                            return; 
-                        }
-                    }
-                }
                 systemUsers = data.users;
-                if (needLocalUpdate) saveAuthDBSilent();
             } else {
                 return;
             }
 
             if (activeUserPhone === '0839578432') {
-                systemUsers['0839578432'].lastPing = Date.now(); // Ping Admin Online
+                systemUsers['0839578432'].lastPing = Date.now();
+                let currentReqs = [], newReqFound = false;
+                let currentForgot = [], newForgotFound = false;
 
-                let currentReqs = []; let newReqFound = false;
-                let currentForgot = []; let newForgotFound = false;
-                
                 for (let ph in systemUsers) {
                     if (systemUsers[ph].pendingCccd) {
                         currentReqs.push(ph);
@@ -1322,27 +1271,24 @@
                 }
                 knownPendingReqs = currentReqs;
                 knownForgotPass = currentForgot;
-                
+
                 if (newReqFound || newForgotFound) {
                     let msg = newForgotFound ? "🔔 CÓ USER BÁO QUÊN MẬT KHẨU!" : "🔔 CÓ YÊU CẦU ĐỔI CCCD MỚI!";
                     alert(msg + "\nHệ thống tự động chuyển sang trang Quản Trị.");
                     renderAdminPanel();
                     switchModule('module-admin');
                 }
-                saveAuthDBSilent(); 
-            }
-            else {
+                saveAuthDBSilent();
+            } else {
                 if (systemUsers[checkPhone] && systemUsers[checkPhone].notifyReset) {
                     systemUsers[checkPhone].notifyReset = false;
                     saveAuthDBSilent();
                     alert("🎉 THÔNG BÁO: Admin đã phê duyệt yêu cầu của bạn!\nMật khẩu được khôi phục về mặc định là: 123");
                     switchAuth('login');
                     document.getElementById('login-phone').value = checkPhone;
-                    return; 
+                    return;
                 }
-
                 if (!activeUserPhone) return;
-
                 if (systemUsers[activeUserPhone] && systemUsers[activeUserPhone].forceLogout) {
                     systemUsers[activeUserPhone].forceLogout = false;
                     saveAuthDBSilent();
@@ -1350,45 +1296,30 @@
                     handleLogoutSilent();
                     return;
                 }
-
                 if (systemUsers[activeUserPhone] && systemUsers[activeUserPhone].notifyCccd) {
-                    systemUsers[activeUserPhone].notifyCccd = false; 
-                    saveAuthDBSilent(); 
+                    systemUsers[activeUserPhone].notifyCccd = false;
+                    saveAuthDBSilent();
                     alert("🎉 THÔNG BÁO: Yêu cầu thay đổi CCCD của bạn đã được Admin duyệt thành công!");
-                    loadAccountInfo(); 
+                    loadAccountInfo();
                 }
             }
         } catch (e) {}
     }, 5000);
-
-
     function generateCaptcha() {
-        const canvas = document.getElementById('captchaCanvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
+        const box = document.getElementById('captchaCanvas');
+        if (!box) return;
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
         let captcha = '';
+        let html = '';
         for (let i = 0; i < 5; i++) {
-            captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+            let ch = chars.charAt(Math.floor(Math.random() * chars.length));
+            captcha += ch;
+            let deg = Math.floor(Math.random() * 24) - 12;
+            html += `<span style="display:inline-block; font-family:'Times New Roman', serif; font-weight:bold; font-size:22px; color:#1e293b; transform:rotate(${deg}deg);">${ch}</span>`;
         }
         currentCaptchaCode = captcha;
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        for (let i = 0; i < 30; i++) {
-            ctx.fillStyle = `rgba(${Math.random()*255},${Math.random()*255},${Math.random()*255},0.3)`;
-            ctx.beginPath();
-            ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 3, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.font = 'bold 22px "Times New Roman"';
-        ctx.fillStyle = '#1e293b';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.setTransform(1, Math.random()*0.2 - 0.1, Math.random()*0.2 - 0.1, 1, 0, 0); 
-        ctx.fillText(captcha, canvas.width / 2, canvas.height / 2);
-        ctx.setTransform(1, 0, 0, 1, 0, 0); 
+        box.innerHTML = html;
     }
-
     async function loadAuthDB() {
         try {
             let res = await fetch(AUTH_DB_URL);
@@ -1412,10 +1343,6 @@
         document.getElementById('login-box').style.display = type === 'login' ? 'block' : 'none';
         document.getElementById('register-box').style.display = type === 'register' ? 'block' : 'none';
         document.getElementById('forgot-box').style.display = type === 'forgot' ? 'block' : 'none';
-        if(type === 'login') {
-            generateCaptcha();
-            document.getElementById('login-captcha').value = '';
-        }
     }
 
     // [BẮT ĐẦU SỬA: Hàm handleRegister]
@@ -1488,6 +1415,9 @@
         
         document.getElementById('auth-screen').style.display = 'flex';
         document.getElementById('main-app').style.display = 'none';
+        let ktFrame = document.getElementById('kiemtoan-iframe');
+        if (ktFrame) ktFrame.src = 'about:blank';
+        switchModule('module-ban-giao');
         document.getElementById('login-pass').value = '';
         generateCaptcha();
     }
@@ -1537,10 +1467,8 @@
     async function handleLogin() { // Đã chuyển thành Async
         let phone = document.getElementById('login-phone').value.trim();
         let pass = document.getElementById('login-pass').value;
-        let cap = document.getElementById('login-captcha').value;
 
-        if (!phone || !pass || !cap) { alert("Vui lòng nhập đủ Số điện thoại, Mật khẩu và Mã xác nhận!"); return; }
-        if (cap !== currentCaptchaCode) { alert("Mã Captcha không chính xác!"); generateCaptcha(); return; }
+        if (!phone || !pass) { alert("Vui lòng nhập đủ Số điện thoại và Mật khẩu!"); return; }
         if (!systemUsers[phone]) { alert("Tài khoản không tồn tại!"); return; }
         if (systemUsers[phone].password !== pass) { alert("Sai mật khẩu!"); return; }
 
@@ -1734,7 +1662,7 @@
     generateCaptcha(); // Load captcha initially
     // --- KẾT THÚC MODULE AUTH JAVASCRIPT ---
    // URL FIREBASE TÁCH RIÊNG THEO TÀI KHOẢN
-    const BASE_DATA_URL = "https://kehoachthuchi-b923b-default-rtdb.asia-southeast1.firebasedatabase.app/usersData/";
+    const BASE_DATA_URL = UNIFIED_FIREBASE + "/kehoachData/";
     function getUserDataURL() {
         return BASE_DATA_URL + activeUserPhone + ".json";
     }
@@ -1953,17 +1881,25 @@
             }
         }
     }
-
-    function switchModule(moduleId) {
+      function switchModule(moduleId) {
         var modules = document.getElementsByClassName("module");
         for (var i = 0; i < modules.length; i++) modules[i].classList.remove("active");
         document.getElementById(moduleId).classList.add("active");
-        window.scrollTo(0, 0); 
+
+        const mainContainer = document.querySelector('.container');
+        const mainFooter = document.getElementById('main-footer');
+        const isKT = (moduleId === 'module-kiem-toan');
+        if (mainContainer) mainContainer.style.display = isKT ? 'none' : 'block';
+        if (mainFooter) mainFooter.style.display = isKT ? 'none' : 'block';
+
+        window.scrollTo(0, 0);
         if (moduleId === 'module-chi-tieu-tuan') {
             document.querySelectorAll('.day-section').forEach(sec => sec.style.display = 'block');
         }
+        if (moduleId === 'module-ban-giao' && activeUserPhone) {
+            syncBalanceFromKiemToan(true);
+        }
     }
-
     function showDay(dayId) {
         switchModule('module-chi-tieu-tuan');
         document.getElementById('section-' + dayId).scrollIntoView({ behavior: 'smooth' });
@@ -3546,7 +3482,7 @@
             
             <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #000; text-align: center; -webkit-print-color-adjust: exact;">
                 <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
-                    <img src="https://lh3.googleusercontent.com/d/17dh-SYcmGxXsFiFOvZihF8PgsM3vHEEV" alt="[LOGO]" style="height: 60px; display: inline-block;"> 
+                    <img src="Logo.png" alt="[LOGO]" style="height: 60px; display: inline-block;"> 
                     <span style="font-size: 14px; font-weight: bold; color: #000;">Copyright © 2026 Thiên Trường Software. All rights reserved.</span>
                 </div>
                 <div style="margin-top: 8px; font-size: 11px; color: #000;">
@@ -3746,20 +3682,28 @@
         document.querySelectorAll('#module-ghi-chu input[type="radio"]').forEach(cb => cb.addEventListener('change', scheduleSave));
         document.querySelectorAll('#module-ghi-chu .note-input').forEach(inp => inp.addEventListener('input', scheduleSave));
     };
-    // [BẮT ĐẦU THÊM: Liên kết & Đồng bộ dữ liệu với Phần Mềm Kiểm Toán]
-    const KIEMTOAN_APP_URL = "https://lehonganthien61633-lgtm.github.io/kiemtoan/";
-    const KIEMTOAN_DB_BASE = "https://kiemtoan-4429c-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB/";
+    const KIEMTOAN_APP_URL = "kiemtoan.html";
+    const KIEMTOAN_DB_BASE = UNIFIED_FIREBASE + "/kiemtoanData/";
+// Cung cấp phiên đăng nhập hiện tại cho module con kiemtoan.html
+function getAuthSession() {
+return {
+phone: activeUserPhone,
+users: systemUsers
+};
+}
 
-    // 1. Chuyển nhanh sang Kiểm Toán (Tự động đăng nhập không cần nhập lại mật khẩu)
-    function quickOpenKiemToan() {
-        if (!activeUserPhone || !systemUsers[activeUserPhone]) {
-            window.open(KIEMTOAN_APP_URL, '_blank');
-            return;
-        }
-        let payload = { p: activeUserPhone, pw: systemUsers[activeUserPhone].password };
-        let token = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-        window.open(KIEMTOAN_APP_URL + "#sso=" + encodeURIComponent(token), '_blank');
-    }
+// 1. Mở module con Kiểm Toán trực tiếp trong index.html (không cần đăng nhập lại)
+function quickOpenKiemToan() {
+switchModule('module-kiem-toan');
+let iframe = document.getElementById('kiemtoan-iframe');
+if (!iframe) return;
+
+if (!iframe.src || iframe.src === 'about:blank' || !iframe.src.includes(KIEMTOAN_APP_URL)) {
+iframe.src = KIEMTOAN_APP_URL;
+} else if (iframe.contentWindow && typeof iframe.contentWindow.initAsSubModule === 'function') {
+iframe.contentWindow.initAsSubModule();
+}
+}
 // 2. Tự động lấy số dư Tiền mặt & Ngân hàng từ Kiểm Toán (có dữ liệu -> tự điền & khóa; không có -> mở cho nhập)
     function setBanGiaoLockState(isLocked, noteText = "") {
         const tmEl = document.getElementById('input-tien-mat');
@@ -3804,7 +3748,7 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
             let prevDayStr = formatToInputDate(prevDay);
             let prevDayVN = formatDisplayDate(prevDay);
 
-            let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + "/data.json", { cache: "no-store" });
+            let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + ".json", { cache: "no-store" });
             let ktData = await res.json();
 
             if (!ktData || !ktData[prevDayStr]) {
@@ -3874,7 +3818,7 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
             }
             let mondayStr = formatToInputDate(targetMon);
 
-            let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + "/data.json", { cache: "no-store" });
+            let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + ".json", { cache: "no-store" });
             let ktData = await res.json();
             if (!ktData) {
                 if (!isAuto) alert("Không tìm thấy dữ liệu bên Kiểm Toán!");
@@ -3948,7 +3892,6 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
             if (creds && creds.p && systemUsers[creds.p] && systemUsers[creds.p].password === creds.pw) {
                 document.getElementById('login-phone').value = creds.p;
                 document.getElementById('login-pass').value = creds.pw;
-                document.getElementById('login-captcha').value = currentCaptchaCode;
                 handleLogin();
             }
         } catch (e) {
@@ -3957,6 +3900,5 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
     })();
     // [KẾT THÚC THÊM]
 </script>
-
 </body>
 </html>
