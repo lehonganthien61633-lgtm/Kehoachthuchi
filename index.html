@@ -837,7 +837,6 @@
         <h2 class="module-title">Bảng Hệ Số Nộp Quỹ</h2>
         <div style="margin-bottom: 15px; text-align: right;">
             <button class="btn-sample" style="margin-left: 0;" onclick="openFundManager()">Quản lý quỹ</button>
-            <button class="btn-sample" style="background-color: #8e44ad;" onclick="syncFundsFromKiemToan()">🔄 Đồng bộ Quỹ từ Kiểm Toán</button>
         </div>
         <table class="modal-table">
             <thead>
@@ -3826,7 +3825,7 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
                     targetMon = getMonday(getGMT7Date());
                 }
             }
-// Lấy ngày có dữ liệu Kiểm Toán gần nhất TRƯỚC ngày bắt đầu tuần (ưu tiên Chúa nhật, chưa có thì lấy Thứ 7/ngày gần nhất)
+
             let mondayStr = formatToInputDate(targetMon);
             let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + ".json", { cache: "no-store" });
             let ktData = await res.json();
@@ -3837,13 +3836,16 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
                 return;
             }
 
+            // Hỗ trợ cả Array lẫn Object do Firebase trả về
+            const toList = (val) => Array.isArray(val) ? val : (val && typeof val === 'object' ? Object.values(val) : []);
+
             let validDates = Object.keys(ktData)
                 .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < mondayStr)
                 .filter(d => {
                     let obj = ktData[d];
                     if (!obj) return false;
-                    let hasTM = Array.isArray(obj.tm) && obj.tm.some(v => v !== "" && v !== null && v !== undefined);
-                    let hasNH = Array.isArray(obj.nh) && obj.nh.some(x => x && x.v !== "" && x.v !== null && x.v !== undefined);
+                    let hasTM = toList(obj.tm).some(v => v !== "" && v !== null && v !== undefined);
+                    let hasNH = toList(obj.nh).some(x => x && x.v !== "" && x.v !== null && x.v !== undefined);
                     return hasTM || hasNH;
                 })
                 .sort()
@@ -3868,7 +3870,8 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
                 let qty = parseInt(dayData.tm && dayData.tm[i]) || 0;
                 tTM += qty * m;
             });
-            let tNH = (dayData.nh || []).reduce((s, x) => s + (parseInt(String(x.v || 0).replace(/\D/g, '')) || 0), 0);
+            let tNH = toList(dayData.nh).reduce((s, x) => s + (parseInt(String(x?.v || 0).replace(/\D/g, '')) || 0), 0);
+
             document.getElementById('input-tien-mat').value = tTM.toLocaleString('en-US');
             document.getElementById('input-ngan-hang').value = tNH.toLocaleString('en-US');
             setBanGiaoLockState(true, `🔒 Tự động khóa theo dữ liệu Kiểm Toán ngày ${prevDayVN}`);
@@ -3889,15 +3892,10 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
         }
     }
 
-    // 3. Tự động đồng bộ danh sách tên Quỹ từ Kiểm Toán theo ngày trước ngày bắt đầu tuần
-    async function syncFundsFromKiemToan(isAuto = false, mondayDateObj = null) {
-        if (!activeUserPhone) {
-            if (!isAuto) alert("Vui lòng đăng nhập trước!");
-            return;
-        }
+    // 3. Tự động lấy toàn bộ Quỹ từ Kiểm Toán để tạo tên quỹ mới (không cần bấm nút)
+    async function syncFundsFromKiemToan(isAuto = true, mondayDateObj = null) {
+        if (!activeUserPhone) return;
         try {
-            if (!isAuto) setStatus("(Đang tải danh sách Quỹ...)", "#8e44ad");
-
             let targetMon = mondayDateObj;
             if (!targetMon) {
                 let tuNgayVal = document.getElementById('input-tu-ngay').value;
@@ -3908,28 +3906,23 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
                     targetMon = getMonday(getGMT7Date());
                 }
             }
-            let mondayStr = formatToInputDate(targetMon);
 
             let res = await fetch(KIEMTOAN_DB_BASE + activeUserPhone + ".json", { cache: "no-store" });
             let ktData = await res.json();
-            if (!ktData) {
-                if (!isAuto) alert("Không tìm thấy dữ liệu bên Kiểm Toán!");
-                return;
-            }
+            if (!ktData) return;
 
-            // Lấy ngày gần nhất TRƯỚC ngày bắt đầu tuần có dữ liệu quỹ
-            let dates = Object.keys(ktData)
-                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < mondayStr)
-                .filter(d => ktData[d] && Array.isArray(ktData[d].quy) && ktData[d].quy.length > 0)
+            const toList = (val) => Array.isArray(val) ? val : (val && typeof val === 'object' ? Object.values(val) : []);
+
+            // Lấy ngày có dữ liệu quỹ mới nhất bên Kiểm Toán
+            let allFundDates = Object.keys(ktData)
+                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))
+                .filter(d => ktData[d] && toList(ktData[d].quy).length > 0)
                 .sort()
                 .reverse();
 
-            if (dates.length === 0) {
-                if (!isAuto) alert("Không có dữ liệu quỹ nào trước ngày " + formatDisplayDate(targetMon) + "!");
-                return;
-            }
+            if (allFundDates.length === 0) return;
 
-            let ktFunds = ktData[dates[0]].quy;
+            let ktFunds = toList(ktData[allFundDates[0]].quy);
             let currentFunds = [];
             document.querySelectorAll('#fund-table-body tr').forEach(row => {
                 currentFunds.push({
@@ -3943,12 +3936,14 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
 
             let addedCount = 0;
             ktFunds.forEach((kf, idx) => {
-                let exists = currentFunds.some(cf => cf.name.toLowerCase() === (kf.name || '').trim().toLowerCase());
-                if (!exists && kf.name) {
-                    let storageStr = (kf.storages || []).map(s => s.name).join(', ');
+                if (!kf || !kf.name) return;
+                let cleanName = kf.name.trim();
+                let exists = currentFunds.some(cf => cf.name.toLowerCase() === cleanName.toLowerCase());
+                if (!exists) {
+                    let storageStr = toList(kf.storages).map(s => s?.name).filter(Boolean).join(', ');
                     currentFunds.push({
                         id: 'fund_' + Date.now() + '_' + idx,
-                        name: kf.name.trim(),
+                        name: cleanName,
                         target: storageStr || 'Quỹ Kiểm Toán',
                         factor: '',
                         day: ''
@@ -3962,14 +3957,9 @@ async function syncBalanceFromKiemToan(isAuto = false, mondayDateObj = null) {
                 updateNoteFundDropdown();
                 renderNoteDisplay();
                 scheduleSave();
-                if (!isAuto) alert(`Đã thêm ${addedCount} quỹ mới từ Phần Mềm Kiểm Toán!`);
-            } else if (!isAuto) {
-                alert("Tất cả các quỹ bên Kiểm Toán đều đã có trong bảng!");
             }
-            if (!isAuto) setStatus("(Đã đồng bộ)", "#2ecc71");
         } catch (e) {
-            console.error(e);
-            if (!isAuto) alert("Lỗi đồng bộ quỹ từ Kiểm Toán!");
+            console.error("Lỗi tự động đồng bộ quỹ:", e);
         }
     }
     // 4. Tự động đăng nhập khi mở nhanh từ Kiểm Toán sang
