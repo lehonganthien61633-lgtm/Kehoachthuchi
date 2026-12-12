@@ -575,6 +575,11 @@
             background-color: #2c3e50;
             color: #fff;
         }
+        .day-jump-btn.active {
+            background-color: #2c3e50;
+            color: #fff;
+            border-color: #1a252f;
+        }
         .day-section {
             scroll-margin-top: 125px;
         }
@@ -784,20 +789,19 @@
     </div>
     <div id="module-chi-tieu-tuan" class="module">
         <h2 class="module-title">Nội Dung Chi Tuần</h2>
-        <!-- [BẮT ĐẦU SỬA: Thanh công cụ ghim nhảy nhanh + Thêm nhiều ngày] -->
         <div class="sticky-week-bar">
             <div class="day-jump-group">
-                <button type="button" class="day-jump-btn" onclick="document.getElementById('section-thu-2').scrollIntoView({behavior:'smooth'})">T2</button>
-                <button type="button" class="day-jump-btn" onclick="document.getElementById('section-thu-3').scrollIntoView({behavior:'smooth'})">T3</button>
-                <button type="button" class="day-jump-btn" onclick="document.getElementById('section-thu-4').scrollIntoView({behavior:'smooth'})">T4</button>
-                <button type="button" class="day-jump-btn" onclick="document.getElementById('section-thu-5').scrollIntoView({behavior:'smooth'})">T5</button>
-                <button type="button" class="day-jump-btn" onclick="document.getElementById('section-thu-6').scrollIntoView({behavior:'smooth'})">T6</button>
-                <button type="button" class="day-jump-btn" onclick="document.getElementById('section-thu-7').scrollIntoView({behavior:'smooth'})">T7</button>
-                <button type="button" class="day-jump-btn" onclick="document.getElementById('section-chua-nhat').scrollIntoView({behavior:'smooth'})">CN</button>
+                <button type="button" class="day-jump-btn active" data-day="all" onclick="filterDayView('all')">Tất cả</button>
+                <button type="button" class="day-jump-btn" data-day="thu-2" onclick="filterDayView('thu-2')">T2</button>
+                <button type="button" class="day-jump-btn" data-day="thu-3" onclick="filterDayView('thu-3')">T3</button>
+                <button type="button" class="day-jump-btn" data-day="thu-4" onclick="filterDayView('thu-4')">T4</button>
+                <button type="button" class="day-jump-btn" data-day="thu-5" onclick="filterDayView('thu-5')">T5</button>
+                <button type="button" class="day-jump-btn" data-day="thu-6" onclick="filterDayView('thu-6')">T6</button>
+                <button type="button" class="day-jump-btn" data-day="thu-7" onclick="filterDayView('thu-7')">T7</button>
+                <button type="button" class="day-jump-btn" data-day="chua-nhat" onclick="filterDayView('chua-nhat')">CN</button>
             </div>
             <button type="button" class="btn-add-row" style="margin-top: 0; background-color: #2980b9;" onclick="openMultiExpenseModal()">+ Thêm nhiều ngày</button>
         </div>
-        <!-- [KẾT THÚC SỬA] -->
         <div id="tuan-container"></div>
     </div>
     <div id="module-site-2" class="module">
@@ -1406,7 +1410,7 @@
 
     function handleLogoutSilent() {
         activeUserPhone = null;
-        // Xóa sạch cache dữ liệu để không bị lẫn khi tài khoản khác đăng nhập
+        localStorage.removeItem('khct_auth_session');
         allWeeksData = {};
         expenseData = {};
         sampleExpenses = [];
@@ -1453,7 +1457,7 @@
         systemUsers[activeUserPhone].password = newP;
         systemUsers[activeUserPhone].mustChangePass = false; // Tắt cờ ép đổi
         saveAuthDBSilent();
-        
+        localStorage.setItem('khct_auth_session', JSON.stringify({ phone: activeUserPhone, pass: newP }));
         alert("Đổi mật khẩu thành công!");
         document.getElementById('modal-change-pass').style.display = 'none';
     }
@@ -1483,6 +1487,7 @@
         await syncToMasterDB(phone);
 
         activeUserPhone = phone;
+        localStorage.setItem('khct_auth_session', JSON.stringify({ phone: phone, pass: pass }));
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block'; 
         
@@ -1656,11 +1661,30 @@
             alert("Đã xóa tài khoản thành công!");
         }
     }
+(async function initAutoLogin() {
+        generateCaptcha();
+        await loadAuthDB();
+        if (window.location.hash.startsWith("#sso=")) return;
 
-    
-    loadAuthDB();
-    generateCaptcha(); // Load captcha initially
-    // --- KẾT THÚC MODULE AUTH JAVASCRIPT ---
+        try {
+            let saved = localStorage.getItem('khct_auth_session');
+            if (!saved) return;
+            let creds = JSON.parse(saved);
+            if (creds && creds.phone && systemUsers[creds.phone] && systemUsers[creds.phone].password === creds.pass) {
+                if (systemUsers[creds.phone].forceLogout) {
+                    localStorage.removeItem('khct_auth_session');
+                    return;
+                }
+                document.getElementById('login-phone').value = creds.phone;
+                document.getElementById('login-pass').value = creds.pass;
+                handleLogin();
+            } else {
+                localStorage.removeItem('khct_auth_session');
+            }
+        } catch (e) {
+            localStorage.removeItem('khct_auth_session');
+        }
+    })();
    // URL FIREBASE TÁCH RIÊNG THEO TÀI KHOẢN
     const BASE_DATA_URL = UNIFIED_FIREBASE + "/kehoachData/";
     function getUserDataURL() {
@@ -1881,7 +1905,17 @@
             }
         }
     }
-      function switchModule(moduleId) {
+      function filterDayView(dayId) {
+        document.querySelectorAll('.day-section').forEach(sec => {
+            sec.style.display = (dayId === 'all' || sec.id === 'section-' + dayId) ? 'block' : 'none';
+        });
+        document.querySelectorAll('.day-jump-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-day') === dayId);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchModule(moduleId) {
         var modules = document.getElementsByClassName("module");
         for (var i = 0; i < modules.length; i++) modules[i].classList.remove("active");
         document.getElementById(moduleId).classList.add("active");
@@ -1894,17 +1928,17 @@
 
         window.scrollTo(0, 0);
         if (moduleId === 'module-chi-tieu-tuan') {
-            document.querySelectorAll('.day-section').forEach(sec => sec.style.display = 'block');
+            filterDayView('all');
         }
         if (moduleId === 'module-ban-giao' && activeUserPhone) {
             syncBalanceFromKiemToan(true);
         }
     }
+
     function showDay(dayId) {
         switchModule('module-chi-tieu-tuan');
-        document.getElementById('section-' + dayId).scrollIntoView({ behavior: 'smooth' });
+        filterDayView(dayId);
     }
-
     function formatVND(soTien) { return soTien.toLocaleString('vi-VN') + ' đ'; }
     function dinhDangDauPhay(input) {
         let val = input.value.replace(/\D/g, ''); 
