@@ -6,13 +6,13 @@
 <title>PHẦN MỀM KIỂM TOÁN</title>
 <style>
 :root {
---primary: #1a1a1a;
---accent: #b8860b;
---success: #2d5a27;
---danger: #8b0000;
---info: #0056b3;
---ivory: #faf9f6;
---border: #dcdcdc;
+--primary: #2c3e50;
+--accent: #3498db;
+--success: #27ae60;
+--danger: #d32f2f;
+--info: #2980b9;
+--ivory: #f0f0f0;
+--border: #ccc;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -184,15 +184,95 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 849px) {
     .hide-on-mobile { display: none !important; }
 }
-/* RESPONSIVE LAYOUT CHO DESKTOP */
-@media (min-width: 850px) {
-body { padding: 0; background-color: var(--ivory); }
-.app-container { flex-direction: row; max-width: 100%; width: 100%; height: 100vh; border-radius: 0; overflow: hidden; box-shadow: none; display: none; }
-.sidebar { position: static; left: 0; width: 280px; height: 100%; border-right: 1px solid var(--primary); }
-.hamburger-btn { display: none; }
-.main-wrapper { height: 100%; border-radius: 0; }
-.app-content { padding: 40px 50px; }
-.sidebar-overlay { display: none !important; }
+/* GIAO DIỆN ĐỒNG NHẤT VỚI INDEX.HTML */
+.kt-wrapper-card {
+    max-width: 900px;
+    width: 100%;
+    margin: 25px auto;
+    background: #fff;
+    padding: 25px 30px;
+    border: 1px solid #aaa;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    box-sizing: border-box;
+}
+.kt-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.97);
+    padding: 10px 12px;
+    margin-bottom: 22px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.kt-toolbar-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.kt-toolbar .nav-item {
+    padding: 6px 11px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    border: 1px solid #bdc3c7;
+    border-radius: 4px;
+    background: #ecf0f1;
+    color: #2c3e50;
+    transition: 0.2s;
+}
+.kt-toolbar .nav-item:hover { background: #2c3e50; color: #fff; padding-left: 11px; }
+.kt-toolbar .nav-item.active { background: #2c3e50; color: #fff; border-color: #1a252f; }
+.kt-date-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #2c3e50;
+}
+.kt-date-pill input[type="date"] {
+    width: auto;
+    padding: 5px 8px;
+    font-size: 14px;
+    border: 1px solid #bdc3c7;
+    background: #f8f9fa;
+}
+.app-container {
+    width: 100%;
+    height: 100vh;
+    background: #f0f0f0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+.app-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 15px 30px 15px;
+    background: #f0f0f0;
+}
+h2 {
+    font-size: 20px;
+    border-bottom: 2px solid #000;
+    padding-bottom: 10px;
+    margin-top: 0;
+    margin-bottom: 22px;
+}
+.btn-main {
+    background: #2c3e50;
+    color: #fff;
+    border: none;
+}
+.tab-btn.active {
+    background: #2c3e50;
+    color: #fff;
 }
 /* KHU VỰC IN ẤN ĐẶC BIỆT (PRINT CSS) */
 #print-area { display: none; }
@@ -307,33 +387,25 @@ body * { visibility: hidden; }
 </div>
 
 <div class="app-container" id="main-app">
-<div class="sidebar-overlay" onclick="toggleMenu()"></div>
-<div class="sidebar" id="sidebarMenu">
-    <div class="sidebar-header" style="background:var(--primary); color:var(--accent); padding:20px; text-align:center; font-weight:bold; font-size:18px; border-bottom:1px solid #444;">
-        HỆ THỐNG KIỂM TOÁN<br>
-        <span id="display-user-phone" style="font-size:13px; font-weight:normal; color:#fff; display:block; margin-top:5px;"></span>
-    </div>
-    <div class="sidebar-menu-items">
-        <div class="nav-item active" onclick="showSheet('sheet-tm', this)">1. Tiền Mặt</div>
-        <div class="nav-item" onclick="showSheet('sheet-nh', this)">2. Ngân Hàng</div>
-        <div class="nav-item" onclick="showSheet('sheet-stk-quy', this)">3. Tiết Kiệm & Quỹ</div>
-        <div class="nav-item" onclick="showSheet('sheet-tk', this)" style="color:var(--success)">4. Tổng Kết</div>
-        <div class="nav-item" onclick="showSheet('sheet-data', this)" style="color:var(--info)">5. Dữ Liệu</div>
-        <div class="nav-item hide-on-mobile" onclick="showSheet('sheet-print', this)" style="color:var(--info); border-top: 2px solid #eee;">🖨️ In Báo Cáo</div>
-        <div class="nav-item" onclick="openHolidayManager()" style="color:var(--accent);">🗓️ Ngày Lễ Tết</div>
-        <div class="nav-item" onclick="openLookupSubModule()" style="color:var(--success);">🔍 Tra Cứu Phiếu In</div>
-        <div class="nav-item" onclick="quickOpenKeHoach()" style="color:#8e44ad; border-top: 2px solid #eee;">← Về Kế Hoạch Chi
-          Tiêu</div>
-    </div>
-</div>
-
-<div class="main-wrapper">
-    <div class="header-main">
-        <div class="header-left"><div class="hamburger-btn" onclick="toggleMenu()">☰</div><div class="header-title" id="current-title">Tiền Mặt</div></div>
-        <div class="header-right"><input type="date" id="header-date-picker" disabled style="opacity:1; cursor:not-allowed; background-color:#e9ecef;" title="Hãy chọn ngày trong mục Dữ Liệu"></div>
-    </div>
-
-    <div class="app-content">
+<div class="app-content">
+    <div class="kt-wrapper-card">
+        <div class="kt-toolbar">
+            <div class="kt-toolbar-tabs">
+                <div class="nav-item active" onclick="showSheet('sheet-tm', this)">1. Tiền Mặt</div>
+                <div class="nav-item" onclick="showSheet('sheet-nh', this)">2. Ngân Hàng</div>
+                <div class="nav-item" onclick="showSheet('sheet-stk-quy', this)">3. Tiết Kiệm & Quỹ</div>
+                <div class="nav-item" onclick="showSheet('sheet-tk', this)">4. Tổng Kết</div>
+                <div class="nav-item" onclick="showSheet('sheet-data', this)">5. Dữ Liệu</div>
+                <div class="nav-item hide-on-mobile" onclick="showSheet('sheet-print', this)">🖨️ In Báo Cáo</div>
+                <div class="nav-item" onclick="openHolidayManager()">🗓️ Ngày Lễ</div>
+                <div class="nav-item" onclick="openLookupSubModule()">🔍 Tra Cứu</div>
+            </div>
+            <div class="kt-date-pill">
+                <span>Ngày QT:</span>
+                <input type="date" id="header-date-picker" disabled title="Chọn ngày ở mục 5. Dữ Liệu">
+            </div>
+        </div>
+        <span id="display-user-phone" style="display:none;"></span>
         <div id="sheet-tm" class="page active">
         <h2>Biên Bản Kiểm Kê Tiền Mặt</h2>
         <div style="text-align:right; margin-bottom:10px;"><button class="btn-sm" style="background:var(--accent); color:white;" onclick="openEditTM()">Chỉnh sửa số liệu</button></div>
@@ -1247,7 +1319,25 @@ body * { visibility: hidden; }
         </div>
     </div>
 </div>
-
+<div class="modal-overlay" id="modal-add-holiday">
+    <div class="modal-content" style="max-width:450px;">
+        <div class="modal-title">THÊM NGÀY LỄ MỚI</div>
+        <div class="form-group"><label>Tên ngày lễ</label><input type="text" id="in-hol-name" placeholder="VD: Tết Trung Thu..."></div>
+        <div class="form-group"><label>Loại Lịch</label><select id="sel-hol-type"><option value="DL">Dương Lịch</option><option value="AL">Âm Lịch</option></select></div>
+        <div style="display:flex; gap:15px;">
+            <div class="form-group" style="flex:1"><label>Ngày Bắt Đầu (DD/MM)</label><input type="text" id="in-hol-start" placeholder="VD: 15/08"></div>
+            <div class="form-group" style="flex:1"><label>Ngày Kết Thúc (DD/MM)</label><input type="text" id="in-hol-end" placeholder="Trống nếu 1 ngày"></div>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="chk-hol-repeat" checked style="width:18px; height:18px; margin:0; cursor:pointer;">
+            <label for="chk-hol-repeat" style="margin-bottom:0; text-transform:none; font-weight:normal; font-size:14px; cursor:pointer;">Tự động lặp lại vào năm sau</label>
+        </div>
+        <div style="display:flex; gap:15px; margin-top:25px;">
+            <button class="btn-main" style="background:#eee; color:#000; flex:1" onclick="closeModal('modal-add-holiday')">HỦY</button>
+            <button class="btn-main" style="flex:1; background:var(--success); color:white;" onclick="saveHolidayToSystem()">LƯU NGÀY LỄ</button>
+        </div>
+    </div>
+</div>
 <div class="modal-overlay" id="modal-edit-holiday">
     <div class="modal-content" style="max-width:450px;">
         <div class="modal-title">CHI TIẾT & CHỈNH SỬA NGÀY LỄ</div>
@@ -1460,7 +1550,11 @@ function saveMaster() {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(masterData)
-        }); 
+        }).then(() => {
+            if (window.parent && typeof window.parent.onKiemToanUpdated === 'function') {
+                window.parent.onKiemToanUpdated();
+            }
+        });
     }
 }
 
@@ -1756,25 +1850,22 @@ function deleteMyAccount() {
         }
     }
 }
-
 // --- LOGIC ADMIN ---
 function checkAdminNotifications() {
     let notifCount = 0;
     for (const p in systemDB) { if (systemDB[p].forgotPassword) notifCount++; }
-    document.getElementById('admin-notif-badge').style.display = notifCount > 0 ? 'inline-block' : 'none';
-    document.getElementById('admin-bell').style.display = notifCount > 0 ? 'inline-block' : 'none';
+    let badge = document.getElementById('admin-notif-badge');
+    let bell = document.getElementById('admin-bell');
+    if (badge) badge.style.display = notifCount > 0 ? 'inline-block' : 'none';
+    if (bell) bell.style.display = notifCount > 0 ? 'inline-block' : 'none';
 }
-
 function renderAdminPanel() {
     let tbody = document.getElementById('body-admin-users');
     let cccdBody = document.getElementById('body-admin-cccd');
-
     tbody.innerHTML = '';
     cccdBody.innerHTML = '';
-    
     let hasReq = false;
     let stt = 1;
-
     for (const phone in systemDB) {
         let isRoot = (phone === '0839578432');
         let u = systemDB[phone];
@@ -3947,28 +4038,25 @@ function deleteDataDay(dateStr) {
         alert("Đã xóa dữ liệu thành công!");
     }
 }
-
 function showSheet(id, el) {
-document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-if(el) el.classList.add('active');
-document.getElementById('current-title').innerText = el ? (el.innerText.split('. ')[1] || el.innerText.replace('🖨️ ', '').replace('⚙️ ', '').replace('🛡️ ', '')) : "Quyết Toán";
-if (window.innerWidth < 850) toggleMenu();
-if(id === 'sheet-print') {
-    refreshPrintDateSelect();
-    renderPrintHistory();
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    let pageEl = document.getElementById(id);
+    if (pageEl) pageEl.classList.add('active');
+    if (el) el.classList.add('active');
+    if (id === 'sheet-print') { refreshPrintDateSelect(); renderPrintHistory(); }
+    if (id === 'sheet-data') renderDataList();
+    setTimeout(() => {
+        let contentBox = document.querySelector('.app-content');
+        if (contentBox) contentBox.scrollTop = 0;
+    }, 10);
 }
-if(id === 'sheet-data') renderDataList();
-
-setTimeout(() => {
-    let contentBox = document.querySelector('.app-content');
-    if(contentBox) contentBox.scrollTop = 0;
-    window.scrollTo(0, 0);
-}, 10);
-}
-
-function toggleMenu() { document.getElementById('sidebarMenu').classList.toggle('open'); document.querySelector('.sidebar-overlay').classList.toggle('active'); }
+function toggleMenu() {}
+document.addEventListener('click', () => {
+    if (window.parent && typeof window.parent.closeAllDropdowns === 'function') {
+        window.parent.closeAllDropdowns();
+    }
+});
 function switchInternalTab(tab) { document.getElementById('content-stk').style.display = (tab === 'stk' ? 'block' : 'none'); document.getElementById('content-quy').style.display = (tab === 'quy' ? 'block' : 'none'); document.getElementById('btn-tab-stk').classList.remove('active'); document.getElementById('btn-tab-quy').classList.remove('active'); document.getElementById('btn-tab-' + tab).classList.add('active'); }
 function switchSettingsTab(tab) { document.getElementById('content-set-acc').style.display = (tab === 'acc' ? 'block' : 'none'); document.getElementById('content-set-bank').style.display = (tab === 'bank' ? 'block' : 'none'); document.getElementById('btn-tab-set-acc').classList.remove('active'); document.getElementById('btn-tab-set-bank').classList.remove('active'); document.getElementById('btn-tab-set-' + tab).classList.add('active'); }
 function openModal(id) { document.getElementById(id).classList.add('active'); document.body.classList.add('modal-open'); }
